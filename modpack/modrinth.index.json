@@ -1,0 +1,12 @@
+{
+  "formatVersion": 1,
+  "game": "minecraft",
+  "versionId": "${version}",
+  "name": "Rhyme Mod",
+  "summary": "Rap into your mic to unlock Minecraft blocks.",
+  "files": [],
+  "dependencies": {
+    "minecraft": "${minecraft}",
+    "fabric-loader": "${loader}"
+  }
+}

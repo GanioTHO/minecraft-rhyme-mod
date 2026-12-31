@@ -4,18 +4,50 @@ Mod do Minecrafta 26.4.1 (Fabric): bloki są zablokowane, dopóki nie **nawinies
 
 *Rap into your microphone to unlock block types. Polish and English, solo or 1v1, no paid services.*
 
-## Instalacja (Windows, każdy gracz)
+## Instalacja
 
-1. Zamknij Minecraft Launcher i uruchom **[Rhyme-Mod-Installer.exe](../../releases/latest)**. Instaluje Fabric, Fabric API i moda jako osobny profil, więc Twoje inne mody i światy zostają bez zmian.
-2. Windows może pokazać ostrzeżenie, bo plik nie jest podpisany płatnym certyfikatem: *Więcej informacji → Uruchom mimo to*.
-3. W launcherze wybierz profil **Rhyme Mod** i kliknij Graj. Przy pierwszym wejściu do świata mod pobierze model głosu (190 MB, jeden raz). Potem działa lokalnie.
-4. **K** otwiera ustawienia: wybierz mikrofon i kliknij „Test mikrofonu”. Graj w słuchawkach, żeby bit nie wpadał do mikrofonu.
+Każdy gracz instaluje moda u siebie. Wszystkie pliki są w **[Releases](../../releases/latest)**.
 
-Mikrofon milczy? *Ustawienia Windows → Prywatność → Mikrofon* musi pozwalać na dostęp aplikacjom klasycznym.
+### Oficjalny Minecraft Launcher (Windows)
+
+1. Zamknij launcher, uruchom `Rhyme-Mod-Installer.exe` i kliknij **Tak**. Instaluje Fabric, Fabric API i moda jako osobny profil, więc Twoje inne mody i światy zostają bez zmian.
+2. W launcherze wybierz profil **Rhyme Mod** i kliknij Graj.
 
 Profil ma własny folder `%APPDATA%\.minecraft\rhyme-mod`. Odinstalowanie: usuń ten folder i profil w launcherze.
 
-**Ręcznie / Mac:** [Fabric Loader](https://fabricmc.net/use/installer/) i [Fabric API](https://modrinth.com/mod/fabric-api) dla 26.4.1 plus plik `.jar` z [Releases](../../releases) do folderu `mods`. Na Macu oficjalny launcher nie prosi o dostęp do mikrofonu, użyj np. Prism Launchera.
+### Prism Launcher, Modrinth App i inne z importem modpacków
+
+Zaimportuj plik `Rhyme-Mod-….mrpack`. Launcher sam dobierze Minecrafta 26.4.1 i Fabric. W Prismie: *Add Instance → Import*. W Modrinth App: dodaj nową instancję z pliku.
+
+### Dowolny inny launcher
+
+1. Utwórz w nim instancję **Minecraft 26.4.1 z Fabric** (loader 0.20.1 lub nowszy) i uruchom ją raz.
+2. Windows: uruchom `Rhyme-Mod-Installer.exe`, kliknij **Nie** i wskaż folder gry tej instancji. Instalator wgra moda i Fabric API.
+3. Albo ręcznie: wrzuć do folderu `mods` plik `minecraft-rhyme-mod-….jar` i [Fabric API](https://modrinth.com/mod/fabric-api) dla 26.4.1.
+
+### Gdy coś nie działa
+
+- **Windows ostrzega przed plikiem exe:** nie jest podpisany płatnym certyfikatem. *Więcej informacji → Uruchom mimo to*.
+- **„zip END header not found” przy starcie:** komputer wyłączył się w trakcie pracy gry i uszkodził pliki tymczasowe Fabric. Uruchom instalator jeszcze raz albo usuń folder `.fabric/processedMods` w folderze gry.
+- **Mikrofon milczy:** *Ustawienia Windows → Prywatność → Mikrofon* musi pozwalać na dostęp aplikacjom klasycznym.
+- **Mac:** oficjalny launcher nie prosi o dostęp do mikrofonu, użyj Prism Launchera.
+- **Model głosu się nie ładuje (Windows):** doinstaluj [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+
+## Jak grać
+
+1. Wejdź do świata. Za pierwszym razem mod pobiera model głosu (190 MB), postęp widać w rogu ekranu. Potem działa lokalnie.
+2. Wciśnij **K**, wybierz mikrofon, język rapu i kliknij „Test mikrofonu”. Załóż słuchawki, żeby bit nie wpadał do mikrofonu.
+3. Spójrz na zablokowany blok (np. dąb) i wciśnij **R**. Wymyśl 4 wersy, a po odliczaniu 4-3-2-1 nawijaj: jeden wers na jeden takt.
+4. Po ocenie wyskakuje wynik. Przebijesz próg (albo rywala), to możesz kopać ten typ bloku.
+
+**We dwóch:** obaj macie moda. Jeden otwiera świat dla sieci LAN i drugi dołącza, albo stawiacie serwer Fabric 26.4.1 z modem i Fabric API w `mods`. Gdy kumpel zaczyna nawijać, **R** wchodzi do jego bitwy.
+
+| Sterowanie | |
+|---|---|
+| **R** | nawijaj o blok, na który patrzysz, albo wejdź do trwającej bitwy |
+| **K** | ustawienia |
+| `/rymuj oak` (albo `/rap oak`) | nawijaj o konkretny typ bloku |
+| `/kontestuj` (albo `/contest`) | wejdź do trwającej bitwy |
 
 ## Zasady
 

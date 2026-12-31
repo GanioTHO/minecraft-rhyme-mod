@@ -75,3 +75,13 @@ tasks.register('installerPayload', Sync) {
 	from { configurations.compileClasspath.files.findAll { it.name.startsWith("fabric-api-${project.fabric_api_version}") } }
 	into 'installer/payload'
 }
+
+// Paczka dla launcherów, które importują modpacki (.mrpack)
+tasks.register('mrpack', Zip) {
+	archiveFileName = "Rhyme-Mod-${project.version}.mrpack"
+	destinationDirectory = layout.buildDirectory.dir('modpack')
+	def vars = [version: project.version, minecraft: project.minecraft_version, loader: project.loader_version]
+	inputs.properties vars
+	from('modpack') { expand vars }
+	into('overrides/mods') { from tasks.named('installerPayload') }
+}

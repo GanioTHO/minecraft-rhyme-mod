@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -23,10 +24,54 @@ func box(text string, flags uintptr) uintptr {
 	return r
 }
 
-func confirm(s string) bool { return box(s, 0x24) == 6 } // Tak/Nie
-func retry(s string) bool   { return box(s, 0x35) == 4 } // Ponów/Anuluj
-func info(s string)         { box(s, 0x40) }
-func fail(s string)         { box(s, 0x10) }
+func choose(s string) answer { // Tak/Nie/Anuluj
+	switch box(s, 0x23) {
+	case 6:
+		return yes
+	case 7:
+		return no
+	}
+	return cancel
+}
+func retry(s string) bool { return box(s, 0x35) == 4 } // Ponów/Anuluj
+func info(s string)       { box(s, 0x40) }
+func fail(s string)       { box(s, 0x10) }
+
+var (
+	ole32    = syscall.NewLazyDLL("ole32.dll")
+	shell32  = syscall.NewLazyDLL("shell32.dll")
+	browse   = shell32.NewProc("SHBrowseForFolderW")
+	pathFrom = shell32.NewProc("SHGetPathFromIDListW")
+)
+
+type browseInfo struct {
+	owner, root uintptr
+	display     *uint16
+	title       *uint16
+	flags       uint32
+	callback    uintptr
+	param       uintptr
+	image       int32
+}
+
+// pickFolder pokazuje systemowe okno wyboru folderu; "" = anulowano.
+func pickFolder(text string) string {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	ole32.NewProc("OleInitialize").Call(0)
+	defer ole32.NewProc("OleUninitialize").Call()
+	t, _ := syscall.UTF16PtrFromString(text)
+	var name, dir [1024]uint16
+	id, _, _ := browse.Call(uintptr(unsafe.Pointer(&browseInfo{display: &name[0], title: t, flags: 0x51}))) // tylko foldery, nowe okno, pole na ścieżkę
+	if id == 0 {
+		return ""
+	}
+	defer ole32.NewProc("CoTaskMemFree").Call(id)
+	if ok, _, _ := pathFrom.Call(id, uintptr(unsafe.Pointer(&dir[0]))); ok == 0 {
+		return ""
+	}
+	return syscall.UTF16ToString(dir[:])
+}
 
 func launcherRunning() bool {
 	for _, n := range []string{"MinecraftLauncher.exe", "Minecraft.exe"} {

@@ -18,7 +18,7 @@ jobs:
         with: { distribution: temurin, java-version: 25 }
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache: false }
-      - run: ./gradlew build coreTest barsTest speechTest installerPayload
+      - run: ./gradlew build coreTest barsTest speechTest installerPayload mrpack
       - name: Instalator
         working-directory: installer
         run: |
@@ -33,19 +33,23 @@ jobs:
           if ($p.ExitCode -ne 0) { exit 1 }
           Get-ChildItem -Recurse $mc | Select-Object FullName, Length | Format-Table -AutoSize
           Get-Content "$mc\launcher_profiles.json"
+          $g = "$env:RUNNER_TEMP\inny launcher"; New-Item -ItemType Directory "$g\mods" | Out-Null
+          $p = Start-Process installer\Rhyme-Mod-Installer.exe -ArgumentList '-quiet','-folder',"`"$g`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Get-ChildItem "$g\mods\*.jar").Count -ne 2) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: rhyme-mod
           path: |
             build/libs/*.jar
             installer/*.exe
+            build/modpack/*.mrpack
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          FILES="installer/Rhyme-Mod-Installer.exe $(ls build/libs/minecraft-rhyme-mod-*.jar)"
+          FILES="installer/Rhyme-Mod-Installer.exe $(ls build/libs/minecraft-rhyme-mod-*.jar build/modpack/*.mrpack)"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" $FILES --clobber
           else
-            gh release create "$GITHUB_REF_NAME" $FILES --title "Rhyme Mod $GITHUB_REF_NAME" --notes "Windows - uruchom **Rhyme-Mod-Installer.exe** (instaluje Fabric, Fabric API i moda). Plik .jar jest dla tych, którzy instalują ręcznie."
+            gh release create "$GITHUB_REF_NAME" $FILES --title "Rhyme Mod $GITHUB_REF_NAME" --notes "Windows - uruchom **Rhyme-Mod-Installer.exe** (instaluje Fabric, Fabric API i moda). Prism, Modrinth App i podobne - zaimportuj plik .mrpack. Plik .jar jest do instalacji ręcznej."
           fi
