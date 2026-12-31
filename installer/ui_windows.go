@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -15,7 +16,11 @@ import (
 	"unsafe"
 )
 
-var messageBox = syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW")
+var (
+	kernel32   = syscall.NewLazyDLL("kernel32.dll")
+	user32     = syscall.NewLazyDLL("user32.dll")
+	messageBox = user32.NewProc("MessageBoxW")
+)
 
 func box(text string, flags uintptr) uintptr {
 	t, _ := syscall.UTF16PtrFromString(text)
@@ -24,15 +29,71 @@ func box(text string, flags uintptr) uintptr {
 	return r
 }
 
-func choose(s string) answer { // Tak/Nie/Anuluj
-	switch box(s, 0x23) {
-	case 6:
-		return yes
-	case 7:
-		return no
+// ask pokazuje okno z dużymi przyciskami (tekst po \n to opis pod przyciskiem). Zwraca numer przycisku albo -1.
+func ask(head, text string, buttons ...string) int {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	keep := []*uint16{}
+	str := func(s string) uint64 {
+		p, _ := syscall.UTF16PtrFromString(s)
+		keep = append(keep, p)
+		return uint64(uintptr(unsafe.Pointer(p)))
 	}
-	return cancel
+	le := binary.LittleEndian
+	bs := make([]byte, 0, 12*len(buttons)) // TASKDIALOG_BUTTON, pack(1)
+	for i, b := range buttons {
+		bs = le.AppendUint64(le.AppendUint32(bs, uint32(100+i)), str(b))
+	}
+	inst, _, _ := kernel32.NewProc("GetModuleHandleW").Call(0)
+	icon, _, _ := user32.NewProc("LoadImageW").Call(inst, 1, 1, 48, 48, 0)
+	c := make([]byte, 0, 160) // TASKDIALOGCONFIG, pack(1)
+	c = le.AppendUint32(c, 160)
+	c = le.AppendUint64(c, 0) // okno nadrzędne
+	c = le.AppendUint64(c, uint64(inst))
+	c = le.AppendUint32(c, 0x2|0x8|0x10) // ikona z pliku, Esc zamyka, przyciski z opisem
+	c = le.AppendUint32(c, 0)
+	c = le.AppendUint64(c, str(title))
+	c = le.AppendUint64(c, uint64(icon))
+	c = le.AppendUint64(c, str(head))
+	c = le.AppendUint64(c, str(text))
+	c = le.AppendUint32(c, uint32(len(buttons)))
+	c = le.AppendUint64(c, uint64(uintptr(unsafe.Pointer(&bs[0]))))
+	c = append(c, make([]byte, 160-len(c)-4)...)
+	c = le.AppendUint32(c, 280) // szerokość
+	var pressed int32
+	if p := syscall.NewLazyDLL("comctl32.dll").NewProc("TaskDialogIndirect"); p.Find() == nil {
+		r, _, _ := p.Call(uintptr(unsafe.Pointer(&c[0])), uintptr(unsafe.Pointer(&pressed)), 0, 0)
+		runtime.KeepAlive(keep)
+		runtime.KeepAlive(bs)
+		if r == 0 {
+			if pressed >= 100 {
+				return int(pressed) - 100
+			}
+			return -1
+		}
+	}
+	for i, b := range buttons { // zapasowo zwykłe okienka
+		switch box(head+"\n\n"+text+"\n\n"+b, 0x23) {
+		case 6:
+			return i
+		case 2:
+			return -1
+		}
+	}
+	return -1
 }
+
+// openModrinth otwiera paczkę w Modrinth App; gdy jej nie ma, pokazuje plik w Eksploratorze.
+func openModrinth(file string) bool {
+	for _, d := range []string{"LOCALAPPDATA", "PROGRAMFILES"} {
+		if e := filepath.Join(os.Getenv(d), "Modrinth App", "Modrinth App.exe"); exec.Command(e, file).Start() == nil {
+			return true
+		}
+	}
+	_ = exec.Command("explorer", "/select,", file).Start()
+	return false
+}
+
 func retry(s string) bool { return box(s, 0x35) == 4 } // Ponów/Anuluj
 func info(s string)       { box(s, 0x40) }
 func fail(s string)       { box(s, 0x10) }

@@ -8,22 +8,28 @@ Mod do Minecrafta 26.4.1 (Fabric): bloki są zablokowane, dopóki nie **nawinies
 
 Każdy gracz instaluje moda u siebie. Wszystkie pliki są w **[Releases](../../releases/latest)**.
 
-### Oficjalny Minecraft Launcher (Windows)
+### Windows
 
-1. Zamknij launcher, uruchom `Rhyme-Mod-Installer.exe` i kliknij **Tak**. Instaluje Fabric, Fabric API i moda jako osobny profil, więc Twoje inne mody i światy zostają bez zmian.
-2. W launcherze wybierz profil **Rhyme Mod** i kliknij Graj.
+Pobierz plik dla swojego launchera, uruchom go i kliknij **Zainstaluj**:
 
-Profil ma własny folder `%APPDATA%\.minecraft\rhyme-mod`. Odinstalowanie: usuń ten folder i profil w launcherze.
+| Launcher | Plik | Co robi |
+|---|---|---|
+| Oficjalny Minecraft Launcher | `Rhyme-Mod-Official-Launcher.exe` | dodaje profil **Rhyme Mod** z Fabric, w osobnym folderze `%APPDATA%\.minecraft\rhyme-mod` |
+| Prism Launcher | `Rhyme-Mod-Prism-Launcher.exe` | dodaje instancję **Rhyme Mod** z Fabric |
+| Modrinth App | `Rhyme-Mod-Modrinth-App.exe` | otwiera w aplikacji import paczki, trzeba go potwierdzić |
+| Inny | `Rhyme-Mod-Other-Launcher.exe` | wgrywa moda i Fabric API do wskazanego folderu gry. Najpierw utwórz w launcherze instancję **Minecraft 26.4.1 z Fabric** (0.20.1 lub nowszy) i uruchom ją raz |
 
-### Prism Launcher, Modrinth App i inne z importem modpacków
+Twoje inne mody, światy i profile zostają bez zmian. Aktualizacja: uruchom nowszy plik.
 
-Zaimportuj plik `Rhyme-Mod-….mrpack`. Launcher sam dobierze Minecrafta 26.4.1 i Fabric. W Prismie: *Add Instance → Import*. W Modrinth App: dodaj nową instancję z pliku.
+**Usuwanie:** każdy z tych plików znajduje wcześniejsze instalacje moda (oficjalny launcher, Prism, Modrinth App, CurseForge, ATLauncher, GDLauncher i foldery wskazane ręcznie). Kliknij **Usuń instalację**, a zobaczysz, co zniknie. Światy, zrzuty ekranu i inne mody zostają.
 
-### Dowolny inny launcher
+### Mac i Linux
 
-1. Utwórz w nim instancję **Minecraft 26.4.1 z Fabric** (loader 0.20.1 lub nowszy) i uruchom ją raz.
-2. Windows: uruchom `Rhyme-Mod-Installer.exe`, kliknij **Nie** i wskaż folder gry tej instancji. Instalator wgra moda i Fabric API.
-3. Albo ręcznie: wrzuć do folderu `mods` plik `minecraft-rhyme-mod-….jar` i [Fabric API](https://modrinth.com/mod/fabric-api) dla 26.4.1.
+Zaimportuj `Rhyme-Mod-….mrpack` w Prism Launcherze (*Add Instance → Import*) albo w Modrinth App.
+
+### Ręcznie
+
+Wrzuć do folderu `mods` plik `minecraft-rhyme-mod-….jar` i [Fabric API](https://modrinth.com/mod/fabric-api) dla 26.4.1.
 
 ### Gdy coś nie działa
 

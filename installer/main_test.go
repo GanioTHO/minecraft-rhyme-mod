@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
@@ -12,6 +13,7 @@ import (
 )
 
 func TestInstall(t *testing.T) {
+	t.Setenv("APPDATA", t.TempDir())
 	mc := t.TempDir()
 	if install(mc) == nil {
 		t.Fatal("powinien być błąd bez launchera")
@@ -97,5 +99,111 @@ func TestInstallMods(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(filepath.Join(dir, "mods", api)); string(b) != "x" || !exists("fabric-api-*.jar") {
 		t.Fatal("własne Fabric API gracza powinno zostać")
+	}
+}
+
+func TestScanAndRemove(t *testing.T) {
+	app, home := t.TempDir(), t.TempDir()
+	t.Setenv("APPDATA", app)
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	mc := filepath.Join(app, ".minecraft")
+	put := func(n, s string) {
+		if err := write(filepath.Join(app, filepath.FromSlash(n)), []byte(s)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	has := func(n string) bool { _, err := os.Stat(filepath.Join(app, filepath.FromSlash(n))); return err == nil }
+	if len(scan(mc)) != 0 {
+		t.Fatal("pusty komputer")
+	}
+	put(".minecraft/launcher_profiles.json", `{"profiles":{"abc":{"name":"Mój"}}}`)
+	put(".minecraft/mods/minecraft-rhyme-mod-0.1.0.jar", "ręcznie")
+	put(".minecraft/saves/stary/level.dat", "świat")
+	put("PrismLauncher/prismlauncher.cfg", "[General]\nInstanceDir=moje\n")
+	put("PrismLauncher/moje/[1.21] x/.minecraft/mods/minecraft-rhyme-mod-0.2.0.jar", "x")
+	put("PrismLauncher/moje/[1.21] x/.minecraft/mods/fabric-api-1.jar", "x")
+	put("ModrinthApp/profiles/Rhyme Mod/mods/minecraft-rhyme-mod-0.2.1.jar.disabled", "x")
+	if err := install(mc); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if err := installPrism(prismData()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	other := filepath.Join(home, "inny")
+	if err := write(filepath.Join(other, "mods", "sodium.jar"), nil); err != nil {
+		t.Fatal(err)
+	}
+	launcher = "other"
+	defer func() { launcher = "official" }()
+	if _, err := run(mc, other, true); err != nil {
+		t.Fatal(err)
+	}
+	by := map[string]found{}
+	for _, f := range scan(mc) {
+		by[f.String()] = f
+	}
+	v := modVersion()
+	for _, n := range []string{"oficjalny launcher: profil Rhyme Mod (" + v + ")", "oficjalny launcher: główny folder gry (0.1.0)", "Prism Launcher: Rhyme-Mod (" + v + ")", "Prism Launcher: [1.21] x (0.2.0)", "Modrinth App: Rhyme Mod (0.2.1)", "inny launcher: inny (" + v + ")"} {
+		if _, ok := by[n]; !ok {
+			t.Fatalf("nie znalazł %q w %v", n, by)
+		}
+	}
+	if len(by) != 6 {
+		t.Fatal("za dużo wyników", by)
+	}
+	var pack struct {
+		Components []struct{ UID, Version string }
+	}
+	b, _ := os.ReadFile(filepath.Join(app, "PrismLauncher", "moje", "Rhyme-Mod", "mmc-pack.json"))
+	if json.Unmarshal(b, &pack) != nil || len(pack.Components) != 2 || pack.Components[0].Version != mcVersion() || pack.Components[1].Version != loaderVersion() || strings.Count(loaderVersion(), ".") != 2 {
+		t.Fatalf("zły mmc-pack: %s", b)
+	}
+
+	put(".minecraft/rhyme-mod/saves/a/level.dat", "świat")
+	put(".minecraft/rhyme-mod/rymcraft-models/m.bin", "model")
+	put("PrismLauncher/moje/Rhyme-Mod/minecraft/logs/latest.log", "log")
+	for n, f := range by {
+		if f.plan() == "" {
+			t.Fatal(n)
+		}
+		if err := f.remove(mc); err != nil {
+			t.Fatal(n, err)
+		}
+	}
+	if l := scan(mc); len(l) != 0 {
+		t.Fatal("zostały", l)
+	}
+	for n, want := range map[string]bool{
+		".minecraft/rhyme-mod/saves/a/level.dat":                       true,
+		".minecraft/rhyme-mod/rymcraft-models":                         false,
+		".minecraft/saves/stary/level.dat":                             true,
+		"PrismLauncher/moje/Rhyme-Mod":                                 false,
+		"PrismLauncher/moje/[1.21] x/.minecraft/mods/fabric-api-1.jar": true,
+		"ModrinthApp/profiles/Rhyme Mod/mods":                          true,
+	} {
+		if has(n) != want {
+			t.Fatal(n, "powinno być:", want)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(other, "mods", "sodium.jar")); err != nil {
+		t.Fatal("cudzy mod zniknął")
+	}
+	b, _ = os.ReadFile(filepath.Join(mc, "launcher_profiles.json"))
+	if strings.Contains(string(b), "rhyme-mod") || !strings.Contains(string(b), "Mój") {
+		t.Fatalf("złe profile: %s", b)
+	}
+}
+
+func TestMrpack(t *testing.T) {
+	b, err := mrpack()
+	if err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+	if err != nil || len(z.File) != 3 || z.File[0].Name != "modrinth.index.json" {
+		t.Fatal("zła paczka", err)
 	}
 }

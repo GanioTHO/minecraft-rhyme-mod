@@ -23,33 +23,41 @@ jobs:
         working-directory: installer
         run: |
           go vet ./... && go test ./...
-          go build -trimpath -ldflags "-s -w -H=windowsgui" -o Rhyme-Mod-Installer.exe .
-      - name: Próba instalacji
+          for l in official:Official-Launcher prism:Prism-Launcher modrinth:Modrinth-App other:Other-Launcher; do
+            go build -trimpath -ldflags "-s -w -H=windowsgui -X main.launcher=${l%%:*}" -o "Rhyme-Mod-${l#*:}.exe" .
+          done
+      - name: Próba instalacji i zrzuty okienek
         shell: pwsh
         run: |
-          $mc = "$env:RUNNER_TEMP\.minecraft"; New-Item -ItemType Directory $mc | Out-Null
+          $env:APPDATA = "$env:RUNNER_TEMP\dane"; $mc = "$env:APPDATA\.minecraft"; $g = "$env:RUNNER_TEMP\inny [launcher]"
+          $mc, "$env:APPDATA\PrismLauncher", "$g\mods" | ForEach-Object { [IO.Directory]::CreateDirectory($_) | Out-Null }
           '{"profiles":{},"version":3}' | Set-Content "$mc\launcher_profiles.json"
-          $p = Start-Process installer\Rhyme-Mod-Installer.exe -ArgumentList '-quiet','-dir',"`"$mc`"" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { exit 1 }
-          Get-ChildItem -Recurse $mc | Select-Object FullName, Length | Format-Table -AutoSize
-          Get-Content "$mc\launcher_profiles.json"
-          $g = "$env:RUNNER_TEMP\inny launcher"; New-Item -ItemType Directory "$g\mods" | Out-Null
-          $p = Start-Process installer\Rhyme-Mod-Installer.exe -ArgumentList '-quiet','-folder',"`"$g`"" -Wait -PassThru
-          if ($p.ExitCode -ne 0 -or (Get-ChildItem "$g\mods\*.jar").Count -ne 2) { exit 1 }
+          '[General]' | Set-Content "$env:APPDATA\PrismLauncher\prismlauncher.cfg"
+          function Install($exe, $a) { $p = Start-Process "installer\Rhyme-Mod-$exe.exe" -ArgumentList (@('-quiet') + $a) -Wait -PassThru; if ($p.ExitCode -ne 0) { throw "$exe`: $($p.ExitCode)" } }
+          Install 'Official-Launcher' @(); Install 'Prism-Launcher' @(); Install 'Other-Launcher' @('-folder', "`"$g`"")
+          Get-ChildItem -LiteralPath $env:APPDATA, $g -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
+          if ((Get-ChildItem -Recurse $env:RUNNER_TEMP -Filter 'minecraft-rhyme-mod-*.jar').Count -ne 3) { throw 'zła liczba modów' }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($n) { Start-Sleep 2; $r = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object Drawing.Bitmap $r.Width, $r.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$pwd\installer\okno-$n.png") }
+          $p = Start-Process installer\Rhyme-Mod-Prism-Launcher.exe -PassThru; Start-Sleep 2; Shot 'start'
+          [Windows.Forms.SendKeys]::SendWait('{TAB}{ENTER}'); Shot 'lista'
+          [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Shot 'usun'
+          $p.Kill()
       - uses: actions/upload-artifact@v4
         with:
           name: rhyme-mod
           path: |
             build/libs/*.jar
             installer/*.exe
+            installer/okno-*.png
             build/modpack/*.mrpack
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          FILES="installer/Rhyme-Mod-Installer.exe $(ls build/libs/minecraft-rhyme-mod-*.jar build/modpack/*.mrpack)"
+          FILES="$(ls installer/*.exe build/libs/minecraft-rhyme-mod-*.jar build/modpack/*.mrpack)"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" $FILES --clobber
           else
-            gh release create "$GITHUB_REF_NAME" $FILES --title "Rhyme Mod $GITHUB_REF_NAME" --notes "Windows - uruchom **Rhyme-Mod-Installer.exe** (instaluje Fabric, Fabric API i moda). Prism, Modrinth App i podobne - zaimportuj plik .mrpack. Plik .jar jest do instalacji ręcznej."
+            gh release create "$GITHUB_REF_NAME" $FILES --title "Rhyme Mod $GITHUB_REF_NAME" --notes "Windows - uruchom plik .exe dla swojego launchera. Mac i Linux - zaimportuj plik .mrpack (Prism, Modrinth App). Plik .jar jest do instalacji ręcznej."
           fi
