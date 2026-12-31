@@ -1,15 +1,45 @@
 name: build
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # potrzebne tylko do dodania plików do Releases przy tagu
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    defaults:
+      run: { shell: bash }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 25 }
-      - run: ./gradlew build coreTest speechTest
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: ./gradlew build coreTest barsTest speechTest installerPayload
+      - name: Instalator
+        working-directory: installer
+        run: |
+          go vet ./... && go test ./...
+          go build -trimpath -ldflags "-s -w -H=windowsgui" -o Rhyme-Mod-Installer.exe .
+      - name: Próba instalacji
+        shell: pwsh
+        run: |
+          $mc = "$env:RUNNER_TEMP\.minecraft"; New-Item -ItemType Directory $mc | Out-Null
+          '{"profiles":{},"version":3}' | Set-Content "$mc\launcher_profiles.json"
+          $p = Start-Process installer\Rhyme-Mod-Installer.exe -ArgumentList '-quiet','-dir',"`"$mc`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { exit 1 }
+          Get-ChildItem -Recurse $mc | Select-Object FullName, Length | Format-Table -AutoSize
+          Get-Content "$mc\launcher_profiles.json"
       - uses: actions/upload-artifact@v4
-        with: { name: mod, path: build/libs/*.jar }
+        with:
+          name: rhyme-mod
+          path: |
+            build/libs/*.jar
+            installer/*.exe
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" installer/Rhyme-Mod-Installer.exe build/libs/minecraft-rhyme-mod-*.jar --title "Rhyme Mod $GITHUB_REF_NAME" --notes "Windows - uruchom **Rhyme-Mod-Installer.exe** (instaluje Fabric, Fabric API i moda). Plik .jar jest dla tych, którzy instalują ręcznie."

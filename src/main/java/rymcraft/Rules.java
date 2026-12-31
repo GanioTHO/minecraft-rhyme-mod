@@ -2,7 +2,7 @@ package rymcraft;
 
 /** Zasady serwera. Zmieniane w grze i stosowane od razu, także do trwających cooldownów. */
 public class Rules {
-    public int[] threshold = {40, 55, 70, 85};
+    public int[] threshold = {50, 60, 70, 85};
     public int[] cooldown = {60, 120, 180, 300}; // sekundy
     public int bpm = 90;
     public int contestSeconds = 15;

@@ -61,3 +61,17 @@ tasks.register('speechTest', JavaExec) {
 	jvmArgs '-Dstdout.encoding=UTF-8'
 	args layout.buildDirectory.dir("models").get().asFile.path, 'src/test/en.wav', 'en', 'light'
 }
+
+// Tabela wyników przykładowych zwrotek (sam tekst): ./gradlew barsTest
+tasks.register('barsTest', JavaExec) {
+	classpath = sourceSets.coreTest.runtimeClasspath
+	mainClass = 'BarsTest'
+	jvmArgs '-Dstdout.encoding=UTF-8'
+}
+
+// Pliki wkładane do instalatora .exe: mod i Fabric API
+tasks.register('installerPayload', Sync) {
+	from jar
+	from { configurations.compileClasspath.files.findAll { it.name.startsWith("fabric-api-${project.fabric_api_version}") } }
+	into 'installer/payload'
+}

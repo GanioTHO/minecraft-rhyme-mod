@@ -155,7 +155,7 @@ public final class Game {
 
     private void prepMsg() {
         Battle b = battle;
-        for (ServerPlayer o : server.getPlayerList().getPlayers()) send(o, Msg.of("prep", "block", b.type.name(lang(o)), "names", b.rappers.stream().map(Game::name).toList(),
+        for (ServerPlayer o : server.getPlayerList().getPlayers()) send(o, Msg.of("prep", "block", b.type.name(lang(o)), "item", b.type.icon(), "uuids", b.rappers.stream().map(r -> r.getUUID().toString()).toList(), "names", b.rappers.stream().map(Game::name).toList(),
             "seconds", b.timer / 20, "contest", b.open && !b.has(o) && refuse(o, b.type) == null));
     }
 
@@ -195,7 +195,7 @@ public final class Game {
         takeBpm = rules.bpm;
         ServerPlayer r = b.rappers.get(b.turn);
         for (ServerPlayer o : server.getPlayerList().getPlayers())
-            send(o, Msg.of("perform", "who", r.getUUID().toString(), "name", name(r), "block", b.type.name(lang(o)), "bpm", takeBpm, "bars", BARS));
+            send(o, Msg.of("perform", "who", r.getUUID().toString(), "name", name(r), "slot", b.turn, "block", b.type.name(lang(o)), "item", b.type.icon(), "bpm", takeBpm, "bars", BARS));
     }
 
     private void accept(Battle b, Judge.Take take) {
@@ -204,7 +204,7 @@ public final class Game {
         b.scores.add(CompletableFuture.supplyAsync(() -> LocalAi.refine(Judge.judge(take, t.topic()), t.en() + " (" + t.pl() + ")", take.lang(), url, model),
             r -> Thread.ofVirtual().start(r)).exceptionally(e -> {
                 RhymeMod.LOG.error("Błąd oceny", e);
-                return new Judge.Score(0, 0, 0, 0, -1, "Błąd oceny / scoring error", List.of());
+                return new Judge.Score(0, 0, 0, 0, -1, "Błąd oceny / scoring error", List.of(), new int[0]);
             }));
         b.performing = false;
         b.turn++;
@@ -216,8 +216,7 @@ public final class Game {
         battle = null;
         List<Judge.Score> s = new ArrayList<>(b.scores.stream().map(CompletableFuture::join).toList());
         // Punchline liczy się tylko, gdy model ocenił obie zwrotki, inaczej skale byłyby nierówne
-        if (s.size() == 2 && s.stream().anyMatch(x -> x.total() > 0 && x.punch() < 0)) s.replaceAll(x -> x.total() == 0 ? x
-            : new Judge.Score(Judge.total(x.rhymes(), x.flow(), x.sense(), -1), x.rhymes(), x.flow(), x.sense(), -1, x.comment(), x.lines()));
+        if (s.size() == 2 && s.stream().anyMatch(x -> x.total() > 0 && x.punch() < 0)) s.replaceAll(Judge::withoutPunch);
         ServerPlayer winner = null;
         BlockTypes.Type t = b.type;
         int need = 0;
@@ -247,10 +246,11 @@ public final class Game {
         for (int i = 0; i < s.size(); i++) {
             JsonObject o = Msg.GSON.toJsonTree(s.get(i)).getAsJsonObject();
             o.addProperty("name", name(b.rappers.get(i)));
+            o.addProperty("uuid", b.rappers.get(i).getUUID().toString());
             o.addProperty("won", b.rappers.get(i) == winner);
             rows.add(o);
         }
-        for (ServerPlayer o : server.getPlayerList().getPlayers()) send(o, Msg.of("result", "block", t.name(lang(o)), "need", need, "rows", rows));
+        for (ServerPlayer o : server.getPlayerList().getPlayers()) send(o, Msg.of("result", "block", t.name(lang(o)), "item", t.icon(), "need", need, "rows", rows));
         for (ServerPlayer p : b.rappers) sync(p);
         save();
     }

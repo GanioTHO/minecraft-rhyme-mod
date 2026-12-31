@@ -6,14 +6,16 @@ Mod do Minecrafta 26.4.1 (Fabric): bloki są zablokowane, dopóki nie **nawinies
 
 ## Instalacja (Windows, każdy gracz)
 
-1. Zainstaluj [Fabric Loader](https://fabricmc.net/use/installer/) dla Minecrafta **26.4.1**.
-2. Do folderu `%APPDATA%\.minecraft\mods` wrzuć [Fabric API](https://modrinth.com/mod/fabric-api) dla 26.4.1 oraz plik `minecraft-rhyme-mod-….jar` z [Releases](../../releases).
-3. Odpal profil Fabric. Przy pierwszym wejściu do świata mod pobierze model głosu (190 MB, jeden raz). Potem rozpoznawanie działa lokalnie.
-4. Windows: *Ustawienia → Prywatność → Mikrofon* musi pozwalać na dostęp aplikacjom klasycznym.
-5. Jeśli model głosu nie chce się załadować, doinstaluj [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe).
-6. **K** otwiera ustawienia. Wybierz mikrofon i kliknij „Test mikrofonu”. Graj w słuchawkach, żeby bit nie wpadał do mikrofonu.
+1. Zamknij Minecraft Launcher i uruchom **[Rhyme-Mod-Installer.exe](../../releases/latest)**. Instaluje Fabric, Fabric API i moda jako osobny profil, więc Twoje inne mody i światy zostają bez zmian.
+2. Windows może pokazać ostrzeżenie, bo plik nie jest podpisany płatnym certyfikatem: *Więcej informacji → Uruchom mimo to*.
+3. W launcherze wybierz profil **Rhyme Mod** i kliknij Graj. Przy pierwszym wejściu do świata mod pobierze model głosu (190 MB, jeden raz). Potem działa lokalnie.
+4. **K** otwiera ustawienia: wybierz mikrofon i kliknij „Test mikrofonu”. Graj w słuchawkach, żeby bit nie wpadał do mikrofonu.
 
-Mac: oficjalny launcher nie prosi o dostęp do mikrofonu, użyj np. Prism Launchera.
+Mikrofon milczy? *Ustawienia Windows → Prywatność → Mikrofon* musi pozwalać na dostęp aplikacjom klasycznym.
+
+Profil ma własny folder `%APPDATA%\.minecraft\rhyme-mod`. Odinstalowanie: usuń ten folder i profil w launcherze.
+
+**Ręcznie / Mac:** [Fabric Loader](https://fabricmc.net/use/installer/) i [Fabric API](https://modrinth.com/mod/fabric-api) dla 26.4.1 plus plik `.jar` z [Releases](../../releases) do folderu `mods`. Na Macu oficjalny launcher nie prosi o dostęp do mikrofonu, użyj np. Prism Launchera.
 
 ## Zasady
 
@@ -32,4 +34,4 @@ Sens i punchline naprawdę ocenia dopiero darmowy lokalny model: jeśli na kompu
 
 ## Budowanie
 
-Java 25: `./gradlew build` (plik w `build/libs`), testy oceny: `./gradlew coreTest`. Drugi klient do testów na jednym komputerze: `./gradlew runFriend`.
+Java 25: `./gradlew build` (plik w `build/libs`), testy oceny: `./gradlew coreTest`, wyniki przykładowych zwrotek: `./gradlew barsTest`. Instalator: `./gradlew installerPayload`, potem `go build` w `installer`. Drugi klient do testów na jednym komputerze: `./gradlew runFriend`.

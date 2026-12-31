@@ -5,3 +5,5 @@
 - Test bez mikrofonu: `-Drymcraft.fakeMic=plik.wav` (16 kHz mono, od początku odliczania).
 - Commity bez atrybucji Claude (życzenie właściciela).
 - Później: rewanż (obrona = x2 drop, wyzywający podwójny cooldown) i tryb 2 na 2 na zmianę.
+- `installer/` (Go) = instalator .exe, osobny profil i folder gry `rhyme-mod`. Tag `v*` buduje exe i robi Release (GitHub Actions, Windows). Zmiana wersji MC/Fabric: `gradle.properties` + `installer/fabric-profile.json` (z meta.fabricmc.net).
+- Wygląd: `Ui.java` (kolory, panele), `BattleHud`, `SettingsScreen`. Po zmianach oceny uruchom `barsTest`.

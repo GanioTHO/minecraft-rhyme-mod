@@ -19,7 +19,7 @@ public final class Phonetics {
     }
 
     /** ph = głoski, stress = indeks samogłoski, od której liczy się rym. */
-    public record Word(String text, String ph, int stress) {
+    public record Word(String text, String ph, int stress, boolean pl) {
         public int syllables() { return (int) ph.chars().filter(c -> isVowel((char) c)).count(); }
     }
 
@@ -47,7 +47,7 @@ public final class Phonetics {
             {"zi(?=[aeouyąęó])", "G"}, {"zi", "Gi"}, {"ź", "G"},
             {"ni(?=[aeouyąęó])", "N"}, {"ń", "N"}, {"i(?=[aeouyąęó])", "j"},
             {"ó", "u"}, {"ł", "w#"}, {"w(?!#)", "v"}, {"w#", "w"},
-            {"ę$", "e"}, {"ą(?=[lw])", "o"}, {"ę(?=[lw])", "e"}, {"ą(?=[pb])", "om"}, {"ę(?=[pb])", "em"},
+            {"ę$", "e"}, {"ą$", "oM"}, {"ą(?=[lw])", "o"}, {"ę(?=[lw])", "e"}, {"ą(?=[pb])", "om"}, {"ę(?=[pb])", "em"},
             {"ą", "on"}, {"ę", "en"}, {"x", "ks"}, {"qu", "kv"}, {"q", "k"}};
         for (String[] r : rules) s = s.replaceAll(r[0], r[1]);
         StringBuilder b = new StringBuilder(s.replaceAll("[^a-zA-Z]", ""));
@@ -63,8 +63,8 @@ public final class Phonetics {
         }
         String ph = b.toString();
         List<Integer> v = vowels(ph);
-        if (v.size() == 1 && ph.length() <= 2 && isVowel(ph.charAt(ph.length() - 1))) return new Word(w, ph, -1); // "o", "po", "na": za słabe na rym
-        return new Word(w, ph, v.isEmpty() ? 0 : v.get(Math.max(0, v.size() - 2)));
+        if (v.size() == 1 && ph.length() <= 2 && isVowel(ph.charAt(ph.length() - 1))) return new Word(w, ph, -1, true); // "o", "po", "na": za słabe na rym
+        return new Word(w, ph, v.isEmpty() ? 0 : v.get(Math.max(0, v.size() - 2)), true);
     }
 
     static Word english(String w) {
@@ -76,7 +76,7 @@ public final class Phonetics {
                 .replace("oo", "u").replace("ou", "W").replace("ai", "4").replace("ay", "4").replace("ck", "k").replace("ch", "C")
                 .replace("sh", "S").replace("th", "f").replace("ph", "f").replace("ng", "n").replace("c", "k").replace("q", "k").replace("x", "ks");
             List<Integer> v = vowels(s);
-            return new Word(w, s, v.isEmpty() ? 0 : v.get(Math.max(0, v.size() - 2)));
+            return new Word(w, s, v.isEmpty() ? 0 : v.get(Math.max(0, v.size() - 2)), false);
         }
         StringBuilder b = new StringBuilder();
         int stress = -1;
@@ -90,7 +90,8 @@ public final class Phonetics {
         }
         List<Integer> v = vowels(b.toString());
         if (stress < 0) stress = v.isEmpty() ? 0 : v.get(v.size() - 1);
-        return new Word(w, b.toString(), stress);
+        if (b.length() == 1) stress = -1; // "I", "a": za słabe na rym
+        return new Word(w, b.toString(), stress, false);
     }
 
     static List<Integer> vowels(String ph) {
@@ -130,7 +131,7 @@ public final class Phonetics {
     }
 
     private static final String[] VG = {"aAVE", "oO6U", "uU", "iIy", "eE4", "3V", "Y7", "W"};
-    private static final String[] CG = {"mnN", "ptk", "bdg", "fsSXh", "vzZG", "CTc", "JDQ", "lrwj"};
+    private static final String[] CG = {"mnNM", "ptk", "bdg", "fsSXh", "vzZG", "CTc", "JDQ", "lrwj"};
     private static final String VOICED = "bdgvzZGJDQ", UNVOICED = "ptkfsSXCTc";
 
     private static double vow(String a, String b) {
@@ -141,6 +142,7 @@ public final class Phonetics {
 
     private static double cons(String a, String b) {
         if (a.equals(b)) return 1;
+        if (a.isEmpty() && b.equals("M") || b.isEmpty() && a.equals("M")) return 0.7; // "ciemno" / "ze mną"
         if (a.isEmpty() || b.isEmpty()) return 0.15;
         int n = Math.max(a.length(), b.length()), m = Math.min(a.length(), b.length());
         double s = 0;
@@ -174,7 +176,20 @@ public final class Phonetics {
         }
         double st = sum / need * (x.stress < 0 || y.stress < 0 ? 0.6 : 1);
         if (x.ph.equals(y.ph)) { st *= 0.25; multi = 0; } // to samo słowo to nie rym
+        else if (x.pl && y.pl && grammatical(x.text, y.text)) { st *= 0.75; multi = 0; }
         return new Rhyme(st, multi);
+    }
+
+    private static final String[] ENDINGS = ("łem łam łeś łaś liśmy łyśmy liście łyście ować ywać anie enie acie ecie amy emy imy ymy ają eją ego emu ami ach ość ości").split(" ");
+
+    /** Rym częstochowski: ta sama końcówka gramatyczna i nic więcej wspólnego poza nią. */
+    private static boolean grammatical(String a, String b) {
+        for (String e : ENDINGS) if (a.endsWith(e) && b.endsWith(e)) {
+            int i = a.length() - e.length() - 1, j = b.length() - e.length() - 1, same = 0;
+            while (i >= 0 && j >= 0 && a.charAt(i--) == b.charAt(j--)) same++;
+            return same < 2;
+        }
+        return false;
     }
 
     private static int tailUnits(Word w) { return units(w.ph.substring(Math.min(Math.max(0, w.stress), w.ph.length()))).size(); }

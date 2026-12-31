@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Zablokowane typy bloków. Wszystko spoza tej listy działa normalnie. Żeby dodać blok, dopisz linijkę. */
 public final class BlockTypes {
     /** tier: 0 łatwy, 1 średni, 2 trudny, 3 hardkor. topic = początki słów "na temat". */
-    public record Type(String id, int tier, String pl, String en, List<String> topic) {
+    public record Type(String id, int tier, String pl, String en, List<String> topic, String icon) {
         public String name(String lang) { return lang.equals("en") ? en : pl; }
     }
 
@@ -31,7 +31,7 @@ public final class BlockTypes {
     }
 
     private static void add(String id, int tier, String pl, String en, String topic, String blocks) {
-        Type t = new Type(id, tier, pl, en, List.of(topic.split(" ")));
+        Type t = new Type(id, tier, pl, en, List.of(topic.split(" ")), "minecraft:" + blocks.split(" ")[0]);
         ALL.put(id, t);
         for (String b : blocks.split(" ")) BY_BLOCK.put("minecraft:" + b, t);
     }

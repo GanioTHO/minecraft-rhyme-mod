@@ -77,7 +77,13 @@ public final class Audio {
             byte[] b = in.readAllBytes();
             float[] r = new float[(int) (seconds * RATE)];
             for (int i = 0; i < r.length && i * 2 + 1 < b.length; i++) r[i] = (short) (b[i * 2] & 255 | b[i * 2 + 1] << 8) / 32768f;
-            Thread.sleep((long) (seconds * 1000));
+            for (int i = 0; i < r.length; i += RATE / 50) { // poziom na żywo jak z prawdziwego mikrofonu
+                float peak = 0;
+                for (int j = i; j < Math.min(r.length, i + RATE / 50); j++) peak = Math.max(peak, Math.abs(r[j]));
+                level = peak;
+                Thread.sleep(20);
+            }
+            level = 0;
             return r;
         } catch (Exception e) { throw new LineUnavailableException("fakeMic: " + e); }
     }
