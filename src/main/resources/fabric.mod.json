@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "rymcraft",
+  "version": "${version}",
+  "name": "Minecraft Rhyme Mod",
+  "description": "Rap to unlock blocks. Nawiń, żeby odblokować blok.",
+  "authors": ["GanioTHO"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["rymcraft.RhymeMod"],
+    "client": ["rymcraft.client.RhymeClient"]
+  },
+  "mixins": ["rymcraft.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
