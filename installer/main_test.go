@@ -28,6 +28,8 @@ func TestInstall(t *testing.T) {
 	put("rhyme-mod/mods/dodatkowy.jar", "zostaje")
 	put("rhyme-mod/.fabric/processedMods/uciety.jar", "")
 	put("rhyme-mod/saves/swiat/level.dat", "świat")
+	put("rhyme-mod/realms_persistence.json", "\x00\x00\x00")
+	put("rhyme-mod/data/fabric_default_resource_packs.json", "ok")
 	for i := 0; i < 2; i++ { // druga instalacja to aktualizacja
 		if err := install(mc); err != nil {
 			t.Fatal(err)
@@ -57,6 +59,9 @@ func TestInstall(t *testing.T) {
 	count := func(g string) int { m, _ := filepath.Glob(filepath.Join(mc, g)); return len(m) }
 	if count("rhyme-mod/.fabric/processedMods") != 0 || count("rhyme-mod/saves/swiat/level.dat") != 1 {
 		t.Fatal("cache ma zniknąć, świat zostać")
+	}
+	if count("rhyme-mod/realms_persistence.json") != 0 || count("rhyme-mod/data/fabric_default_resource_packs.json") != 1 {
+		t.Fatal("tylko wyzerowane pliki mają zniknąć")
 	}
 	if count("rhyme-mod/mods/minecraft-rhyme-mod-*.jar") != 1 || count("rhyme-mod/mods/fabric-api-*.jar") != 1 || count("rhyme-mod/mods/*.jar") != 3 || count("mods/*.jar") != 1 || count("rhyme-mod/options.txt") != 1 {
 		t.Fatal("złe pliki modów")

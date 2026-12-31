@@ -130,9 +130,19 @@ func installMods(game string) (string, error) {
 
 // copyMods wypakowuje jary z instalatora i czyści pamięć podręczną Fabric. Po nagłym resecie komputera
 // zostają w niej ucięte pliki ("zip END header not found"); Fabric odtwarza ją sam przy starcie gry.
+// Z tego samego powodu usuwa pliki ustawień, w których zostały same zera.
 func copyMods(mods string, skipAPI bool) error {
-	if err := os.RemoveAll(filepath.Join(filepath.Dir(mods), ".fabric", "processedMods")); err != nil {
+	game := filepath.Dir(mods)
+	if err := os.RemoveAll(filepath.Join(game, ".fabric", "processedMods")); err != nil {
 		return fmt.Errorf("zamknij grę i spróbuj ponownie: %w", err)
+	}
+	for _, f := range []string{"options.txt", "realms_persistence.json", "data/fabric_default_resource_packs.json"} {
+		f = filepath.Join(game, filepath.FromSlash(f))
+		if b, err := os.ReadFile(f); err == nil && len(b) > 0 && len(bytes.Trim(b, "\x00")) == 0 {
+			if err := os.Remove(f); err != nil {
+				return err
+			}
+		}
 	}
 	n := 0
 	err := fs.WalkDir(files, "payload", func(p string, d fs.DirEntry, err error) error {
