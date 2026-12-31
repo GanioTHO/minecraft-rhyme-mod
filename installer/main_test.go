@@ -146,7 +146,7 @@ func TestScanAndRemove(t *testing.T) {
 		by[f.String()] = f
 	}
 	v := modVersion()
-	for _, n := range []string{"oficjalny launcher: profil Rhyme Mod (" + v + ")", "oficjalny launcher: główny folder gry (0.1.0)", "Prism Launcher: Rhyme-Mod (" + v + ")", "Prism Launcher: [1.21] x (0.2.0)", "Modrinth App: Rhyme Mod (0.2.1)", "inny launcher: inny (" + v + ")"} {
+	for _, n := range []string{"Oficjalny launcher: profil Rhyme Mod (" + v + ")", "Oficjalny launcher: główny folder gry (0.1.0)", "Prism Launcher: Rhyme-Mod (" + v + ")", "Prism Launcher: [1.21] x (0.2.0)", "Modrinth App: Rhyme Mod (0.2.1)", "Inny launcher: inny (" + v + ")"} {
 		if _, ok := by[n]; !ok {
 			t.Fatalf("nie znalazł %q w %v", n, by)
 		}

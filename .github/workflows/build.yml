@@ -26,7 +26,7 @@ jobs:
           for l in official:Official-Launcher prism:Prism-Launcher modrinth:Modrinth-App other:Other-Launcher; do
             go build -trimpath -ldflags "-s -w -H=windowsgui -X main.launcher=${l%%:*}" -o "Rhyme-Mod-${l#*:}.exe" .
           done
-      - name: Próba instalacji i zrzuty okienek
+      - name: Próba instalacji
         shell: pwsh
         run: |
           $env:APPDATA = "$env:RUNNER_TEMP\dane"; $mc = "$env:APPDATA\.minecraft"; $g = "$env:RUNNER_TEMP\inny [launcher]"
@@ -37,19 +37,12 @@ jobs:
           Install 'Official-Launcher' @(); Install 'Prism-Launcher' @(); Install 'Other-Launcher' @('-folder', "`"$g`"")
           Get-ChildItem -LiteralPath $env:APPDATA, $g -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
           if ((Get-ChildItem -Recurse $env:RUNNER_TEMP -Filter 'minecraft-rhyme-mod-*.jar').Count -ne 3) { throw 'zła liczba modów' }
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          function Shot($n) { Start-Sleep 2; $r = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object Drawing.Bitmap $r.Width, $r.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$pwd\installer\okno-$n.png") }
-          $p = Start-Process installer\Rhyme-Mod-Prism-Launcher.exe -PassThru; Start-Sleep 2; Shot 'start'
-          [Windows.Forms.SendKeys]::SendWait('{TAB}{ENTER}'); Shot 'lista'
-          [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Shot 'usun'
-          $p.Kill()
       - uses: actions/upload-artifact@v4
         with:
           name: rhyme-mod
           path: |
             build/libs/*.jar
             installer/*.exe
-            installer/okno-*.png
             build/modpack/*.mrpack
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')

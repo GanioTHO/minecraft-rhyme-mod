@@ -118,8 +118,10 @@ func (f found) plan() string {
 	switch {
 	case !f.ours:
 		return "Zniknie: plik moda, jego ustawienia i model głosu.\nZostaje: cała reszta folderu, także światy i inne mody.\n\n" + f.game
+	case len(k) == 0 && f.where == names["prism"]:
+		return "Zniknie cała instancja. Nie ma w niej światów, zrzutów ekranu ani innych modów.\n\n" + f.root
 	case len(k) == 0:
-		return "Zniknie cały folder razem z profilem w launcherze. Nie ma w nim światów, zrzutów ekranu ani innych modów.\n\n" + f.root
+		return "Zniknie cały folder i profil w launcherze. Nie ma w nim światów, zrzutów ekranu ani innych modów.\n\n" + f.root
 	}
 	s := "Zniknie: mod, Fabric API, ustawienia moda i model głosu."
 	if f.where == names["official"] {

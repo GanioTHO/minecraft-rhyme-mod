@@ -20,7 +20,7 @@ const title = "Minecraft Rhyme Mod"
 
 var launcher = "official"
 
-var names = map[string]string{"official": "oficjalny launcher", "prism": "Prism Launcher", "modrinth": "Modrinth App", "other": "inny launcher"}
+var names = map[string]string{"official": "Oficjalny launcher", "prism": "Prism Launcher", "modrinth": "Modrinth App", "other": "Inny launcher"}
 
 var about = map[string]string{
 	"official": "Powstanie osobny profil \"Rhyme Mod\" razem z Fabric. Twoje mody, światy i profile zostają bez zmian.",
@@ -43,19 +43,22 @@ func main() {
 	}
 	for {
 		old := scan(*mc)
-		text, install := "Bloki są zablokowane, dopóki nie nawiniesz o nich rymu.", "Zainstaluj"
+		text, install := "Bloki są zablokowane, dopóki nie nawiniesz o nich rymu.", "Zainstaluj\n"+about[launcher]
 		buttons := []string{""}
 		if len(old) > 0 {
 			text = "Mod jest już tutaj:"
 			for _, f := range old {
 				text += "\n• " + f.String()
 				if f.where == names[launcher] {
-					install = "Zaktualizuj"
+					install = "Zaktualizuj\nWgra nową wersję moda. Światy i ustawienia zostają."
+					if launcher == "other" {
+						install += " Wskażesz folder gry."
+					}
 				}
 			}
 			buttons = append(buttons, "Usuń instalację...\nWybierzesz którą. Światy, zrzuty ekranu i inne mody zostają.")
 		}
-		buttons[0] = install + "\n" + about[launcher]
+		buttons[0] = install
 		switch ask("Rhyme Mod "+modVersion()+": "+names[launcher], text, buttons...) {
 		case 0:
 			done, err := run(*mc, *folder, false)
@@ -140,7 +143,7 @@ func removeMenu(mc string) {
 			return
 		}
 		f := old[n]
-		if ask("Usunąć: "+f.String()+"?", f.plan(), "Usuń", "Zostaw") != 0 || f.ours && f.where == names["official"] && !closeLauncher() {
+		if ask("Usunąć: "+f.String()+"?", f.plan(), "Zostaw", "Usuń") != 1 || f.ours && f.where == names["official"] && !closeLauncher() {
 			continue
 		}
 		if err := f.remove(mc); err != nil {
