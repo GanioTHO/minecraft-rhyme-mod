@@ -384,7 +384,7 @@ final class BattleHud {
             JsonObject r = rows.get(win).getAsJsonObject(), best = r.getAsJsonArray("takes").get(r.get("best").getAsInt()).getAsJsonObject();
             for (int k = 0; k < best.getAsJsonArray("lines").size(); k++) { txt.add(cut(f, best.getAsJsonArray("lines").get(k).getAsString(), w - 18)); grp.add(best.getAsJsonArray("groups").get(k).getAsInt()); }
         }
-        int list = 24 + shown * rh, h = list + (txt.isEmpty() ? 4 : 18 + txt.size() * 10), y = Y - (int) ((1 - ease(t / 0.35)) * 40);
+        int list = 24 + shown * rh, h = list + (txt.isEmpty() ? 4 : 28 + txt.size() * 10), y = Y - (int) ((1 - ease(t / 0.35)) * 40);
         panel(g, x, y, w, h, reveal && win >= 0 ? OLIVE : FILL);
         item(g, o.get("item").getAsString(), x + 6, y + 4);
         text(g, f, o.get("block").getAsString() + (!reveal ? "" : win < 0 ? tr(": nikt nie wygrywa", ": nobody wins") : tr(": bierze ", ": goes to ") + rows.get(win).getAsJsonObject().get("name").getAsString()), x + 26, y + 9, reveal && win >= 0 ? GREEN : TEXT);
@@ -407,7 +407,7 @@ final class BattleHud {
             double a = ease((t - end - k * 0.12) / 0.3);
             if (a > 0.05) rhymed(g, f, txt.get(k), grp.get(k), x + 9, y + list + 4 + k * 10, a, 0.8 + 0.5 * Math.sin(t * 4 - k * 0.5));
         }
-        if (win >= 0) stamp(g, f, tr("WYGRANA", "WINNER"), x + w - 50, y + h - 15, t - end);
+        if (win >= 0) stamp(g, f, tr("WYGRANA", "WINNER"), x + w - 50, y + h - 9, t - end);
         return y + h;
     }
 }

@@ -339,7 +339,7 @@ public class MenuScreen extends Screen {
         slider(r, y + H, cw, TIER_FILL[1], 5, 60, 1, edit.contestSeconds, v -> tr("Czas na wejście: ", "Time to join: ") + v + " s", v -> edit.contestSeconds = v, true);
         slider(r, y + 2 * H, cw, TIER_FILL[1], 3, 60, 1, edit.thinkSeconds, v -> tr("Czas na wymyślanie: ", "Time to think: ") + v + " s", v -> edit.thinkSeconds = v, true);
         slider(r, y + 3 * H, cw, TIER_FILL[1], 59, 140, 1, edit.tempo == 0 ? 59 : edit.tempo, v -> v < 60 ? tr("Tempo: z bitu", "Tempo: from the beat") : tr("Tempo: ", "Tempo: ") + v + " BPM", v -> { edit.tempo = v < 60 ? 0 : v; tempoIdle = 8; }, true);
-        List<String> beats = new ArrayList<>(List.of(tr("Miks wszystkich", "Mix of all")));
+        List<String> beats = new ArrayList<>(List.of(tr("Miks", "Mix")));
         for (Beats.Beat b : Beats.ALL) beats.add(b.name() + ", " + b.bpm() + " BPM");
         List<Integer> on = edit.beats.isEmpty() ? List.of(0) : edit.beats.stream().map(b -> b + 1).toList();
         select(r, y + 4 * H, cw - 62, tr("Bity: ", "Beats: "), beats, on, true, i -> {
@@ -347,7 +347,7 @@ public class MenuScreen extends Screen {
             else if (!edit.beats.remove((Integer) (i - 1))) { edit.beats.add(i - 1); preview(i - 1); }
             dirty = true;
         }).active = canEdit;
-        button(r + cw - 60, y + 4 * H, 60, () -> Audio.isPlaying() ? "Stop" : tr("Posłuchaj", "Play"), () -> { if (Audio.isPlaying()) Audio.stop(); else preview(edit.pickBeat()); });
+        button(r + cw - 60, y + 4 * H, 60, () -> Audio.isPlaying() ? "Stop" : tr("Odsłuch", "Play"), () -> { if (Audio.isPlaying()) Audio.stop(); else preview(edit.pickBeat()); });
         button(r, y + 5 * H, cw, () -> tr("Nazwa bloku w tekście: ", "Must say the block: ") + yes(edit.needWord), () -> { edit.needWord ^= true; dirty = true; }).active = canEdit;
         button(r, y + 6 * H, cw, () -> tr("Mod podaje słowo: ", "Mod gives a word: ") + yes(edit.giveRhyme), () -> { edit.giveRhyme ^= true; dirty = true; }).active = canEdit;
     }
