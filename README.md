@@ -1,8 +1,8 @@
 # Minecraft Rhyme Mod
 
-Mod do Minecrafta 26.4.1 (Fabric): bloki są zablokowane, dopóki nie **nawiniesz** o nich rymu do mikrofonu. Działa solo i na 2 graczy, po polsku i po angielsku, bez płatnych usług.
+Mod do Minecrafta 26.4.1 (Fabric): bloki są zablokowane, dopóki nie **nawiniesz** o nich rymu do mikrofonu. Działa solo i w dowolną liczbę osób, po polsku i po angielsku, bez płatnych usług.
 
-*Rap into your microphone to unlock block types. Polish and English, solo or 1v1, no paid services.*
+*Rap into your microphone to unlock block types. Polish and English, solo or against any number of friends, no paid services.*
 
 ## Instalacja
 
@@ -19,9 +19,11 @@ Pobierz plik dla swojego launchera, uruchom go i kliknij **Zainstaluj**:
 | Modrinth App | `Rhyme-Mod-Modrinth-App.exe` | otwiera w aplikacji import paczki, trzeba go potwierdzić |
 | Inny | `Rhyme-Mod-Other-Launcher.exe` | wgrywa moda i Fabric API do wskazanego folderu gry. Najpierw utwórz w launcherze instancję **Minecraft 26.4.1 z Fabric** (0.20.1 lub nowszy) i uruchom ją raz |
 
-Twoje inne mody, światy i profile zostają bez zmian. Aktualizacja: uruchom nowszy plik.
+Twoje inne mody, światy i profile zostają bez zmian. W oknie wybierasz też wersję Minecrafta (na razie jest tylko 26.4.1).
 
-**Usuwanie:** każdy z tych plików znajduje wcześniejsze instalacje moda (oficjalny launcher, Prism, Modrinth App, CurseForge, ATLauncher, GDLauncher i foldery wskazane ręcznie). Kliknij **Usuń instalację**, a zobaczysz, co zniknie. Światy, zrzuty ekranu i inne mody zostają.
+**Aktualizacja:** uruchom nowszy plik. Domyślnie usuwa starsze wersje moda z innych miejsc razem z ich modelami głosu, a używany model i ustawienia przenosi. Możesz to odznaczyć.
+
+**Usuwanie:** każdy z tych plików znajduje wcześniejsze instalacje moda (oficjalny launcher, Prism, Modrinth App, CurseForge, ATLauncher, GDLauncher i foldery wskazane ręcznie). Kliknij **Usuń instalację**, a zobaczysz, co zniknie. Światy, zrzuty ekranu, nagrane nawijki i inne mody zostają. Model głosu usuwa się razem z modem, chyba że to odznaczysz.
 
 ### Mac i Linux
 
@@ -42,27 +44,38 @@ Wrzuć do folderu `mods` plik `minecraft-rhyme-mod-….jar` i [Fabric API](https
 ## Jak grać
 
 1. Wejdź do świata. Za pierwszym razem mod pobiera model głosu (190 MB), postęp widać w rogu ekranu. Potem działa lokalnie.
-2. Wciśnij **K**, wybierz mikrofon, język rapu i kliknij „Test mikrofonu”. Załóż słuchawki, żeby bit nie wpadał do mikrofonu.
-3. Spójrz na zablokowany blok (np. dąb) i wciśnij **R**. Wymyśl 4 wersy, a po odliczaniu 4-3-2-1 nawijaj: jeden wers na jeden takt.
-4. Po ocenie wyskakuje wynik. Przebijesz próg (albo rywala), to możesz kopać ten typ bloku.
+2. Wciśnij **K** → *Ustawienia → Moje*, wybierz z listy mikrofon i język rapowania, kliknij „Test mikrofonu”. Załóż słuchawki, żeby bit nie wpadał do mikrofonu.
+3. Spójrz na zablokowany blok (kłódka przy celowniku pokazuje próg) i wciśnij **R**. Wymyśl 4 wersy, a po odliczaniu 4-3-2-1 nawijaj: jeden wers na jeden takt. W tekście musi paść nazwa bloku, może być odmieniona.
+4. Po ocenie wyskakuje wynik. Przebijesz próg (albo rywali), to możesz kopać ten typ bloku.
 
-**We dwóch:** obaj macie moda. Jeden otwiera świat dla sieci LAN i drugi dołącza, albo stawiacie serwer Fabric 26.4.1 z modem i Fabric API w `mods`. Gdy kumpel zaczyna nawijać, **R** wchodzi do jego bitwy.
+**Z ekipą:** każdy ma moda. Ktoś otwiera świat dla sieci LAN, a reszta dołącza, albo stawiacie serwer Fabric 26.4.1 z modem i Fabric API w `mods`. Gdy ktoś zaczyna nawijać, **R** wchodzi do jego bitwy.
 
 | Sterowanie | |
 |---|---|
-| **R** | nawijaj o blok, na który patrzysz, albo wejdź do trwającej bitwy |
-| **K** | ustawienia |
-| `/rymuj oak` (albo `/rap oak`) | nawijaj o konkretny typ bloku |
-| `/kontestuj` (albo `/contest`) | wejdź do trwającej bitwy |
+| **R** | nawijaj o blok, na który patrzysz, wejdź do trwającej bitwy, przyjmij rewanż albo poproś o niego zaraz po przegranej |
+| **K** | menu: Bloki, Bitwy, Profil, Ustawienia |
+| `/rymuj oak` (`/rap oak`) | nawijaj o konkretny typ bloku |
+| `/kontestuj` (`/contest`) | wejdź do trwającej bitwy |
+| `/rewanz` (`/rematch`) | rewanż |
+| `/wynik 0…9` (`/verdict`) | zmiana wyniku: numer zwycięzcy, 0 = nikt |
+| `/rymtest …` (`/raptest`) | narzędzia hosta i opa do testów: `odblokuj`, `zablokuj`, `cooldown`, `bitwa`, `wygrywa`, `przerwij` |
 
 ## Zasady
 
-- Spójrz na zablokowany blok i wciśnij **R** (albo `/rymuj`, `/rymuj oak`). Masz 10 s na wymyślenie i 4 takty na nawinięcie.
-- Drugi gracz może wejść do bitwy: **R**, `/kontestuj` albo kliknięcie na czacie. Lepsza zwrotka bierze typ bloku, przegrany ma cooldown (1–5 min zależnie od trudności).
-- Dany typ można komuś skontestować raz. Potem gra o niego solo i musi przebić próg. Każda nieudana próba solo obniża próg o 10%.
-- Zablokowane typy: dąb, brzoza, świerk, ziemia, piasek (łatwe), kamień, węgiel, żelazo (średnie), złoto, redstone (trudne), diament (hardkor). Lista jest w `BlockTypes.java`.
-- W kreatywnym nic nie jest blokowane.
-- Progi, cooldowny, tempo bitu i czas na kontestowanie zmienia w grze host albo op. Działa od razu, także na trwające cooldowny.
+- Do bitwy może wejść dowolna liczba osób. Gdy dołączą wszyscy, którzy mogą, zaczyna się od razu. Każdy nawija po kolei swoje czwórki (domyślnie 2), liczy się średnia. Najlepszy bierze typ bloku, reszta ma cooldown (1–5 min zależnie od trudności).
+- Kto nie nawinie nazwy bloku, nie może wygrać. Host może też włączyć słowo podawane przez moda: brak kosztuje 20 punktów.
+- **Rewanż:** po przegranej możesz raz wyzwać zwycięzcę. Jeśli obroni, ma z tego bloku podwójny drop (tylko z bloków postawionych przez świat), a Ty podwójny cooldown. Jeśli wygrasz, też masz blok, a on nic nie traci.
+- Każdy typ można z kimś skontestować raz. Potem gra się o niego solo i trzeba przebić próg. Każda nieudana próba solo obniża próg o 10%.
+- **Zły wynik?** Host zmienia go w menu *Bitwy*. Gracze mogą to zrobić bez hosta, gdy zgodzą się wszyscy z bitwy.
+- Zablokowane typy: dąb, brzoza, świerk, ziemia, piasek (łatwe), kamień, węgiel, żelazo (średnie), złoto, redstone (trudne), diament (hardkor). Lista jest w `BlockTypes.java`. W kreatywnym nic nie jest blokowane.
+- *Ustawienia → Moje* zmienia każdy u siebie. *Ustawienia → Serwer* (progi, cooldowny, czwórki, czasy, tempo, bity, słowa) zmienia host albo op, działa od razu.
+- Bity powstają w kodzie moda, bez sampli. Domyślnie losuje się z dziesięciu, host może wybrać jeden albo własną pulę. Wszyscy słyszą ten sam.
+
+## Nagrania
+
+Każda bitwa zapisuje się w folderze gry w `rymcraft-nawijki`: dźwięk każdej czwórki i `wynik.txt` z tekstem i punktami. W menu *Bitwy* można odsłuchać ostatnią bitwę i zagłosować na najlepsze wersy rywali.
+
+Żeby inni mogli Cię odsłuchać, Twoje nagranie z bitwy trafia przez serwer gry do pozostałych graczy. Oba zachowania wyłączysz w *Ustawienia → Moje*. Nic nie jest wysyłane poza serwer, na którym grasz.
 
 ## Ocena
 
@@ -72,4 +85,4 @@ Sens i punchline naprawdę ocenia dopiero darmowy lokalny model: jeśli na kompu
 
 ## Budowanie
 
-Java 25: `./gradlew build` (plik w `build/libs`), testy oceny: `./gradlew coreTest`, wyniki przykładowych zwrotek: `./gradlew barsTest`. Instalator: `./gradlew installerPayload`, potem `go build` w `installer`. Drugi klient do testów na jednym komputerze: `./gradlew runFriend`.
+Java 25: `./gradlew build` (plik w `build/libs`), testy oceny: `./gradlew coreTest`, wyniki przykładowych zwrotek: `./gradlew barsTest`. Instalator: `./gradlew installerPayload`, potem `go build` w `installer`. Drugi i trzeci klient do testów na jednym komputerze: `./gradlew runFriend`, `./gradlew runThird`.

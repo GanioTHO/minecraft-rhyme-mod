@@ -153,66 +153,46 @@ public final class Audio {
         return out.stream().mapToDouble(Double::doubleValue).toArray();
     }
 
-    // ---- bit ----
+    // ---- odtwarzanie ----
 
-    /** Boom-bap: 1 takt odliczania + bars taktów, 44.1 kHz mono. */
-    static byte[] beat(int bpm, int bars, float volume) {
-        int rate = 44100;
-        double b = 60.0 / bpm;
-        float[] m = new float[(int) ((bars + 1) * 4 * b * rate)];
-        Random rnd = new Random(1);
-        for (int i = 0; i < 4; i++) tone(m, i * b, 0.06, i == 0 ? 1500 : 1000, 0.5f, rate);
-        for (int bar = 1; bar <= bars; bar++) {
-            double t = bar * 4 * b;
-            for (double k : new double[]{0, 1.5, 2.5}) kick(m, t + k * b, rate);
-            for (double k : new double[]{1, 3}) noise(m, t + k * b, 0.16, 0.45f, false, rate, rnd);
-            for (int h = 0; h < 8; h++) noise(m, t + h * b / 2, 0.04, h % 2 == 0 ? 0.2f : 0.12f, true, rate, rnd);
-            for (double k : new double[]{0, 1.5, 2.5}) tone(m, t + k * b, 0.3, bar % 2 == 1 ? 55 : 49, 0.35f, rate);
-        }
-        byte[] r = new byte[m.length * 2];
-        for (int i = 0; i < m.length; i++) {
-            short s = (short) (Math.tanh(m[i]) * volume * 32000);
-            r[i * 2] = (byte) s;
-            r[i * 2 + 1] = (byte) (s >> 8);
-        }
-        return r;
+    private static String cached = "";
+    private static float[] beat;
+    private static volatile SourceDataLine playing;
+
+    /** Bit gotowy do puszczenia. Liczy się raz na bitwę, bo wszystkie czwórki są na tym samym. */
+    static synchronized float[] beat(int no, long seed, int bpm, int bars) {
+        String k = no + "/" + seed + "/" + bpm + "/" + bars;
+        if (!k.equals(cached)) { beat = rymcraft.core.Beats.render(no, seed, bpm, bars); cached = k; }
+        return beat;
     }
 
-    private static void kick(float[] m, double at, int rate) {
-        double ph = 0;
-        for (int i = 0, o = (int) (at * rate); i < rate / 4 && o + i < m.length; i++) {
-            double x = i / (double) rate;
-            ph += 2 * Math.PI * (45 + 110 * Math.exp(-x * 30)) / rate;
-            m[o + i] += (float) (Math.sin(ph) * Math.exp(-x * 14));
+    /** Puszcza dźwięk 44,1 kHz w tle; błąd wyjścia audio nie przerywa nagrania. Nowy dźwięk ucina poprzedni. */
+    static void play(float[] a, float volume) {
+        stop();
+        byte[] d = new byte[a.length * 2];
+        for (int i = 0; i < a.length; i++) {
+            short s = (short) (Math.clamp(a[i] * volume, -1f, 1f) * 32000);
+            d[i * 2] = (byte) s;
+            d[i * 2 + 1] = (byte) (s >> 8);
         }
-    }
-
-    private static void tone(float[] m, double at, double len, double hz, float v, int rate) {
-        int n = (int) (len * rate), o = (int) (at * rate);
-        for (int i = 0; i < n && o + i < m.length; i++) m[o + i] += (float) (v * Math.sin(2 * Math.PI * hz * i / rate) * (1 - i / (double) n));
-    }
-
-    private static void noise(float[] m, double at, double len, float v, boolean high, int rate, Random r) {
-        int n = (int) (len * rate), o = (int) (at * rate);
-        float p = 0;
-        for (int i = 0; i < n && o + i < m.length; i++) {
-            float x = r.nextFloat() * 2 - 1;
-            m[o + i] += v * (high ? x - p : x) * (float) Math.exp(-5.0 * i / n);
-            p = x;
-        }
-    }
-
-    /** Puszcza bit w tle; błąd wyjścia audio nie przerywa nagrania. */
-    public static void playBeat(int bpm, int bars, float volume) {
-        byte[] d = beat(bpm, bars, volume);
         Thread.ofPlatform().daemon().name("rymcraft-beat").start(() -> {
             AudioFormat f = new AudioFormat(44100, 16, 1, true, false);
             try (SourceDataLine l = AudioSystem.getSourceDataLine(f)) {
                 l.open(f, 8820);
                 l.start();
+                playing = l;
                 l.write(d, 0, d.length);
-                l.drain();
-            } catch (Exception e) { System.err.println("[rymcraft] bit: " + e); }
+                if (playing == l) l.drain();
+                if (playing == l) playing = null;
+            } catch (Exception e) { System.err.println("[rymcraft] dźwięk: " + e); }
         });
+    }
+
+    static boolean isPlaying() { return playing != null; }
+
+    static void stop() {
+        SourceDataLine l = playing;
+        playing = null;
+        if (l != null) { l.stop(); l.flush(); l.close(); }
     }
 }

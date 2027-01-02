@@ -29,20 +29,31 @@ func box(text string, flags uintptr) uintptr {
 	return r
 }
 
-// ask pokazuje okno z dużymi przyciskami (tekst po \n to opis pod przyciskiem). Zwraca numer przycisku albo -1.
-func ask(head, text string, buttons ...string) int {
+// ask pokazuje okno i zwraca numer przycisku albo -1.
+func (d *dialog) ask() int {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	keep := []*uint16{}
 	str := func(s string) uint64 {
+		if s == "" {
+			return 0
+		}
 		p, _ := syscall.UTF16PtrFromString(s)
 		keep = append(keep, p)
 		return uint64(uintptr(unsafe.Pointer(p)))
 	}
 	le := binary.LittleEndian
-	bs := make([]byte, 0, 12*len(buttons)) // TASKDIALOG_BUTTON, pack(1)
-	for i, b := range buttons {
-		bs = le.AppendUint64(le.AppendUint32(bs, uint32(100+i)), str(b))
+	list := func(first int, l []string) []byte { // TASKDIALOG_BUTTON, pack(1)
+		b := make([]byte, 0, 12*len(l)+1)
+		for i, s := range l {
+			b = le.AppendUint64(le.AppendUint32(b, uint32(first+i)), str(s))
+		}
+		return b
+	}
+	bs, rs := list(100, d.buttons), list(200, d.radios)
+	flags := uint32(0x2 | 0x8 | 0x10) // ikona z pliku, Esc zamyka, przyciski z opisem
+	if d.checked {
+		flags |= 0x100
 	}
 	inst, _, _ := kernel32.NewProc("GetModuleHandleW").Call(0)
 	icon, _, _ := user32.NewProc("LoadImageW").Call(inst, 1, 1, 48, 48, 0)
@@ -50,30 +61,44 @@ func ask(head, text string, buttons ...string) int {
 	c = le.AppendUint32(c, 160)
 	c = le.AppendUint64(c, 0) // okno nadrzędne
 	c = le.AppendUint64(c, uint64(inst))
-	c = le.AppendUint32(c, 0x2|0x8|0x10) // ikona z pliku, Esc zamyka, przyciski z opisem
+	c = le.AppendUint32(c, flags)
 	c = le.AppendUint32(c, 0)
 	c = le.AppendUint64(c, str(title))
 	c = le.AppendUint64(c, uint64(icon))
-	c = le.AppendUint64(c, str(head))
-	c = le.AppendUint64(c, str(text))
-	c = le.AppendUint32(c, uint32(len(buttons)))
-	c = le.AppendUint64(c, uint64(uintptr(unsafe.Pointer(&bs[0]))))
+	c = le.AppendUint64(c, str(d.head))
+	c = le.AppendUint64(c, str(d.text))
+	c = le.AppendUint32(c, uint32(len(d.buttons)))
+	c = le.AppendUint64(c, uint64(uintptr(unsafe.Pointer(unsafe.SliceData(bs)))))
+	c = le.AppendUint32(c, 0) // domyślny przycisk: pierwszy
+	c = le.AppendUint32(c, uint32(len(d.radios)))
+	c = le.AppendUint64(c, uint64(uintptr(unsafe.Pointer(unsafe.SliceData(rs)))))
+	c = le.AppendUint32(c, uint32(200+d.radio))
+	c = le.AppendUint64(c, str(d.check))
 	c = append(c, make([]byte, 160-len(c)-4)...)
 	c = le.AppendUint32(c, 280) // szerokość
-	var pressed int32
+	var pressed, radio, checked int32
 	if p := syscall.NewLazyDLL("comctl32.dll").NewProc("TaskDialogIndirect"); p.Find() == nil {
-		r, _, _ := p.Call(uintptr(unsafe.Pointer(&c[0])), uintptr(unsafe.Pointer(&pressed)), 0, 0)
+		r, _, _ := p.Call(uintptr(unsafe.Pointer(&c[0])), uintptr(unsafe.Pointer(&pressed)), uintptr(unsafe.Pointer(&radio)), uintptr(unsafe.Pointer(&checked)))
 		runtime.KeepAlive(keep)
 		runtime.KeepAlive(bs)
+		runtime.KeepAlive(rs)
 		if r == 0 {
+			d.checked = checked != 0
+			if radio >= 200 {
+				d.radio = int(radio) - 200
+			}
 			if pressed >= 100 {
 				return int(pressed) - 100
 			}
 			return -1
 		}
 	}
-	for i, b := range buttons { // zapasowo zwykłe okienka
-		switch box(head+"\n\n"+text+"\n\n"+b, 0x23) {
+	for i, b := range d.buttons { // zapasowo zwykłe okienka
+		text := d.head + "\n\n" + d.text + "\n\n" + b
+		if d.checked {
+			text += "\n\n" + d.check
+		}
+		switch box(text, 0x23) {
 		case 6:
 			return i
 		case 2:

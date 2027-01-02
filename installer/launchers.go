@@ -129,9 +129,9 @@ func mrpack() ([]byte, error) {
 	if err := add("modrinth.index.json", index); err != nil {
 		return nil, err
 	}
-	l, _ := files.ReadDir("payload")
+	l, _ := files.ReadDir("payload/" + target)
 	for _, e := range l {
-		b, err := files.ReadFile("payload/" + e.Name())
+		b, err := files.ReadFile("payload/" + target + "/" + e.Name())
 		if err != nil {
 			return nil, err
 		}

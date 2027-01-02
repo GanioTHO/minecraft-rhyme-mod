@@ -10,32 +10,66 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 )
 
-//go:embed fabric-profile.json icon.png payload
+//go:embed versions icon.png payload
 var files embed.FS
 
 const title = "Minecraft Rhyme Mod"
+
+// target to wersja Minecrafta, dla której instalujemy. Nowa wersja = nowy folder w versions/ i payload/.
+var target = supported()[0]
+
+// supported zwraca wersje gry, na które jest mod, od najnowszej.
+func supported() (r []string) {
+	l, _ := files.ReadDir("versions")
+	for _, e := range l {
+		r = append(r, e.Name())
+	}
+	slices.SortFunc(r, func(a, b string) int { return compare(b, a) })
+	return r
+}
+
+// compare porównuje wersje liczbami, więc 0.10.0 jest nowsze niż 0.9.0.
+func compare(a, b string) int {
+	num := func(s string) (r []int) {
+		for _, p := range strings.FieldsFunc(s, func(c rune) bool { return c < '0' || c > '9' }) {
+			n, _ := strconv.Atoi(p)
+			r = append(r, n)
+		}
+		return r
+	}
+	return slices.Compare(num(a), num(b))
+}
 
 var launcher = "official"
 
 var names = map[string]string{"official": "Oficjalny launcher", "prism": "Prism Launcher", "modrinth": "Modrinth App", "other": "Inny launcher"}
 
+// about opisuje, co powstanie w danym launcherze.
 var about = map[string]string{
 	"official": "Powstanie osobny profil \"Rhyme Mod\" razem z Fabric. Twoje mody, światy i profile zostają bez zmian.",
 	"prism":    "Powstanie osobna instancja \"Rhyme Mod\" razem z Fabric. Inne instancje zostają bez zmian.",
 	"modrinth": "Modrinth App otworzy import paczki \"Rhyme Mod\" razem z Fabric.",
-	"other":    "Wskażesz folder gry instancji z Minecraft " + mcVersion() + " i Fabric.",
+	"other":    "Wskażesz folder gry instancji z Fabric.",
 }
 
 func main() {
 	mc := flag.String("dir", filepath.Join(appData(), ".minecraft"), "folder .minecraft oficjalnego launchera")
 	folder := flag.String("folder", "", "folder gry innego launchera (tylko pliki modów)")
 	quiet := flag.Bool("quiet", false, "bez okienek")
+	keepOld := flag.Bool("keep-old", false, "nie usuwaj starszych wersji moda z innych miejsc")
+	flag.StringVar(&target, "mc", target, "wersja Minecrafta: "+strings.Join(supported(), ", "))
 	flag.Parse()
 	if *quiet {
-		if _, err := run(*mc, *folder, true); err != nil {
+		_, err := run(*mc, *folder, true)
+		if err == nil && !*keepOld {
+			_, err = clean(*mc, true)
+		}
+		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -59,7 +93,20 @@ func main() {
 			buttons = append(buttons, "Usuń instalację...\nWybierzesz którą. Światy, zrzuty ekranu i inne mody zostają.")
 		}
 		buttons[0] = install
-		switch ask("Rhyme Mod "+modVersion()+": "+names[launcher], text, buttons...) {
+		d := dialog{head: "Rhyme Mod " + modVersion() + ": " + names[launcher], text: text, buttons: buttons}
+		for _, v := range supported() {
+			d.radios = append(d.radios, "Minecraft "+v)
+		}
+		if o := outdated(*mc); len(o) > 0 {
+			d.check, d.checked = "Przy instalacji usuń starsze wersje moda razem z ich modelami głosu:", true
+			for _, f := range o {
+				d.check += "\n" + f.String()
+			}
+			d.text += "\n\nŚwiaty, zrzuty ekranu, nagrane nawijki i inne mody zostają w każdym przypadku."
+		}
+		n := d.ask()
+		target = supported()[d.radio]
+		switch n {
 		case 0:
 			done, err := run(*mc, *folder, false)
 			if err != nil {
@@ -70,10 +117,19 @@ func main() {
 				continue
 			}
 			note := ""
-			if err := ensureRuntime(); err != nil {
-				note = "\n\nUwaga: rozpoznawanie głosu potrzebuje jeszcze Visual C++ Redistributable:\nhttps://aka.ms/vs/17/release/vc_redist.x64.exe\n(" + err.Error() + ")"
+			if d.checked {
+				gone, err := clean(*mc, false)
+				if len(gone) > 0 {
+					note = "\n\nUsunięte starsze wersje: " + strings.Join(gone, ", ") + "."
+				}
+				if err != nil {
+					note += "\n\nNie wszystkie starsze wersje dało się usunąć: " + err.Error()
+				}
 			}
-			info("Gotowe! " + done + "\n\nW grze: K = ustawienia i test mikrofonu, R = nawijka." + note)
+			if err := ensureRuntime(); err != nil {
+				note += "\n\nUwaga: rozpoznawanie głosu potrzebuje jeszcze Visual C++ Redistributable:\nhttps://aka.ms/vs/17/release/vc_redist.x64.exe\n(" + err.Error() + ")"
+			}
+			info("Gotowe! " + done + "\n\nW grze: K = menu i test mikrofonu, R = nawijka." + note)
 			return
 		case 1:
 			removeMenu(*mc)
@@ -138,18 +194,33 @@ func removeMenu(mc string) {
 		for _, f := range old {
 			b = append(b, f.String()+"\n"+f.game)
 		}
-		n := ask("Którą instalację usunąć?", "Przed usunięciem zobaczysz, co zniknie, a co zostanie.", append(b, "Wróć")...)
+		n := (&dialog{head: "Którą instalację usunąć?", text: "Przed usunięciem zobaczysz, co zniknie, a co zostanie.", buttons: append(b, "Wróć")}).ask()
 		if n < 0 || n >= len(old) {
 			return
 		}
 		f := old[n]
-		if ask("Usunąć: "+f.String()+"?", f.plan(), "Zostaw", "Usuń") != 1 || f.ours && f.where == names["official"] && !closeLauncher() {
+		d := dialog{head: "Usunąć: " + f.String() + "?", text: f.plan(), buttons: []string{"Zostaw", "Usuń"}}
+		if f.models() {
+			d.check, d.checked = "Usuń też model głosu (następnym razem trzeba go będzie pobrać od nowa)", true
+		}
+		if d.ask() != 1 || f.ours && f.where == names["official"] && !closeLauncher() {
 			continue
 		}
-		if err := f.remove(mc); err != nil {
+		if err := f.remove(mc, !d.checked && f.models()); err != nil {
 			fail("Nie udało się usunąć:\n" + err.Error())
 		}
 	}
+}
+
+// dialog to okno z dużymi przyciskami. W przycisku tekst po \n to opis pod spodem. radios i check są opcjonalne,
+// a po ask() radio i checked mówią, co gracz wybrał.
+type dialog struct {
+	head, text string
+	buttons    []string
+	radios     []string
+	radio      int
+	check      string
+	checked    bool
 }
 
 func appData() string { return os.Getenv("APPDATA") }
@@ -157,7 +228,7 @@ func appData() string { return os.Getenv("APPDATA") }
 // fabric zwraca identyfikator wersji i wersję gry z profilu Fabric, np. "fabric-loader-0.20.1-26.4.1" i "26.4.1".
 func fabric() (id, mc string) {
 	var v struct{ ID, InheritsFrom string }
-	b, _ := files.ReadFile("fabric-profile.json")
+	b, _ := files.ReadFile("versions/" + target + "/fabric-profile.json")
 	_ = json.Unmarshal(b, &v)
 	return v.ID, v.InheritsFrom
 }
@@ -170,7 +241,7 @@ func loaderVersion() string {
 }
 
 func modVersion() string {
-	l, _ := files.ReadDir("payload")
+	l, _ := files.ReadDir("payload/" + target)
 	for _, e := range l {
 		if strings.HasPrefix(e.Name(), modJar) {
 			return jarVersion(e.Name())

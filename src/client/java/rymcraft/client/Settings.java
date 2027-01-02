@@ -11,9 +11,18 @@ public final class Settings {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("rymcraft-client.json");
 
     public String mic = "";
+    /** Język rapu (rozpoznawanie i ocena). */
     public String lang = "pl";
+    /** Język napisów moda. */
+    public String ui;
     public String model = "small-q5_1";
     public float beatVolume = 0.6f;
+    /** Ciemny wariant wyglądu. */
+    public boolean dark;
+    /** Zapisuj nagrania i teksty bitew w rymcraft-nawijki. */
+    public boolean saveTakes = true;
+    /** Wysyłaj swoje nagranie innym graczom z serwera, żeby mogli je odsłuchać. */
+    public boolean shareTakes = true;
 
     static Settings load() {
         Settings s = null;
@@ -23,6 +32,7 @@ public final class Settings {
         if (s == null) s = new Settings();
         if (s.mic == null) s.mic = "";
         if (!"en".equals(s.lang)) s.lang = "pl";
+        if (!"en".equals(s.ui) && !"pl".equals(s.ui)) s.ui = s.lang;
         if (!java.util.List.of(MODELS).contains(s.model)) s.model = "small-q5_1";
         return s;
     }

@@ -13,6 +13,12 @@ loom {
 			runDir = "run/friend"
 			programArgs "--username", "Ziomek"
 		}
+		// trzeci: ./gradlew runThird
+		register("third") {
+			client()
+			runDir = "run/third"
+			programArgs "--username", "Wiktoria"
+		}
 	}
 	mods {
 		"rymcraft" {
@@ -73,7 +79,7 @@ tasks.register('barsTest', JavaExec) {
 tasks.register('installerPayload', Sync) {
 	from jar
 	from { configurations.compileClasspath.files.findAll { it.name.startsWith("fabric-api-${project.fabric_api_version}") } }
-	into 'installer/payload'
+	into "installer/payload/${project.minecraft_version}" // osobny folder na każdą obsługiwaną wersję gry
 }
 
 // Paczka dla launcherów, które importują modpacki (.mrpack)

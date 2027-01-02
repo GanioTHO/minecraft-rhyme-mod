@@ -32,6 +32,16 @@ public class CoreTest {
     // synteza: impulsy "sylab" co 0.25 s
     float[] a=new float[16000*5];for(int k=0;k<16;k++)for(int i=0;i<2400;i++)a[8000+k*4000+i]+=(float)(.3*Math.sin(i*2*Math.PI*500/16000)*Math.sin(Math.PI*i/2400));
     var os=Audio.onsets(a);System.out.println(Arrays.toString(os));ok(os.length==16,"16 sylab: "+os.length);
+    // słowa obowiązkowe: odmiana i drobne błędy rozpoznania przechodzą, podobne słowa nie
+    List<String> oak=List.of("dąb","dęb","oak"),birch=List.of("brzoz","brzóz","birch"),stone=List.of("kamie","stone"),red=List.of("redston");
+    ok(Words.says("Rąbię te dęby od rana","pl",oak)&&Words.says("stoję pod dębem","pl",oak)&&Words.says("to jest domp","pl",List.of("domb")),"dąb w odmianie");
+    ok(Words.says("biała bżoza w lesie","pl",birch)&&Words.says("twarde kamienie","pl",stone)&&Words.says("czerwony red stone","pl",red),"błędy zapisu i słowo rozbite na dwa");
+    ok(!Words.says("idę do domu z kolegą","pl",oak)&&!Words.says("mam plan na rano","pl",stone)&&!Words.says("brat burza","pl",birch),"bez nazwy nie zalicza");
+    ok(Words.saysWhole("noszę koronę","pl","korona")&&!Words.saysWhole("razem z wami","pl","raz"),"podany rym");
+    for(String l:new String[]{"pl","en"}){Set<String> h=new HashSet<>();for(int i=0;i<40;i++)h.add(Words.hint(l,i));ok(h.size()==40,"różne rymy "+l);}
+    // bity: ten sam numer i ziarno = ten sam dźwięk u każdego, właściwa długość, bez przesteru
+    for(int i=0;i<Beats.ALL.size();i++){var z=Beats.ALL.get(i);float[] m=Beats.render(i,5,z.bpm(),4),k=Beats.render(i,5,z.bpm(),4);float pk=0;for(float v:m)pk=Math.max(pk,Math.abs(v));
+      if(!Arrays.equals(m,k)||Math.abs(m.length/44100.0-5*240.0/z.bpm())>.01||pk>1||pk<.3||z.kick().length()!=32||z.snare().length()!=32||z.hat().length()!=32||z.bass().length()!=32||z.stabs().length()!=16)ok(false,"bit "+z.name());}
     System.out.println(bad==0?"ALL OK":bad+" FAILED");if(bad>0)System.exit(1);
   }
 }

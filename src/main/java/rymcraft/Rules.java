@@ -1,14 +1,37 @@
 package rymcraft;
 
+import java.util.*;
+
 /** Zasady serwera. Zmieniane w grze i stosowane od razu, także do trwających cooldownów. */
 public class Rules {
     public int[] threshold = {50, 60, 70, 85};
     public int[] cooldown = {60, 120, 180, 300}; // sekundy
-    public int bpm = 90;
+    /** Numery bitów z Beats.ALL, z których losuje się bit na bitwę. Pusta = wszystkie. */
+    public List<Integer> beats = new ArrayList<>();
+    /** Tempo w BPM, 0 = takie, jakie ma wybrany bit. */
+    public int tempo = 0;
     public int contestSeconds = 15;
+    /** Czas na wymyślenie wersów, gdy skład jest już znany. */
+    public int thinkSeconds = 10;
+    /** Ile razy po 4 wersy nawija każdy gracz w pojedynku, na zmianę. Solo to zawsze jedna czwórka. */
+    public int rounds = 2;
+    /** Trzeba nawinąć nazwę bloku, o który się walczy. */
+    public boolean needWord = true;
+    /** Mod podaje słowo, które trzeba wpleść w czwórkę. */
+    public boolean giveRhyme = false;
     /** Ollama na komputerze hosta: ocenia sens i punchline, gdy działa. Pusty model = pierwszy zainstalowany. */
     public String ollamaUrl = "http://localhost:11434";
     public String ollamaModel = "";
+
+    /** Gotowe zestawy: 0 łatwy, 1 normalny, 2 hardkor. Reszty zasad nie rusza. */
+    public void preset(int p) {
+        threshold = new int[][]{{35, 45, 55, 70}, {50, 60, 70, 85}, {60, 70, 80, 92}}[p].clone();
+        cooldown = new int[][]{{30, 60, 90, 150}, {60, 120, 180, 300}, {120, 180, 240, 300}}[p].clone();
+        contestSeconds = new int[]{20, 15, 10}[p];
+    }
+
+    /** Losowy bit z puli. */
+    public int pickBeat() { int n = new Random().nextInt(beats.isEmpty() ? rymcraft.core.Beats.ALL.size() : beats.size()); return beats.isEmpty() ? n : beats.get(n); }
 
     void clamp() {
         Rules d = new Rules();
@@ -18,8 +41,11 @@ public class Rules {
             threshold[i] = Math.clamp(threshold[i], 0, 100);
             cooldown[i] = Math.clamp(cooldown[i], 0, 900);
         }
-        bpm = Math.clamp(bpm, 60, 140);
+        beats = beats == null ? new ArrayList<>() : new ArrayList<>(beats.stream().filter(b -> b != null && b >= 0 && b < rymcraft.core.Beats.ALL.size()).distinct().sorted().toList());
+        tempo = tempo <= 0 ? 0 : Math.clamp(tempo, 60, 140);
+        rounds = Math.clamp(rounds, 1, 4);
         contestSeconds = Math.clamp(contestSeconds, 5, 60);
+        thinkSeconds = Math.clamp(thinkSeconds, 3, 60);
         if (ollamaUrl == null) ollamaUrl = d.ollamaUrl;
         if (ollamaModel == null) ollamaModel = "";
     }

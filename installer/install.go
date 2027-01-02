@@ -67,7 +67,7 @@ func copyMods(mods string, skipAPI bool) error {
 		}
 	}
 	n := 0
-	err := fs.WalkDir(files, "payload", func(p string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(files, "payload/"+target, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".jar") {
 			return err
 		}
@@ -99,7 +99,7 @@ func install(mc string) error {
 	}
 
 	// wersja Fabric, taka sama jak z oficjalnego instalatora
-	prof, err := files.ReadFile("fabric-profile.json")
+	prof, err := files.ReadFile("versions/" + target + "/fabric-profile.json")
 	if err != nil {
 		return err
 	}

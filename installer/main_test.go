@@ -169,7 +169,7 @@ func TestScanAndRemove(t *testing.T) {
 		if f.plan() == "" {
 			t.Fatal(n)
 		}
-		if err := f.remove(mc); err != nil {
+		if err := f.remove(mc, false); err != nil {
 			t.Fatal(n, err)
 		}
 	}
@@ -194,6 +194,65 @@ func TestScanAndRemove(t *testing.T) {
 	b, _ = os.ReadFile(filepath.Join(mc, "launcher_profiles.json"))
 	if strings.Contains(string(b), "rhyme-mod") || !strings.Contains(string(b), "Mój") {
 		t.Fatalf("złe profile: %s", b)
+	}
+}
+
+// Nowa wersja sprząta po starszych: modele i ustawienia przechodzą do nowej, rzeczy gracza zostają na miejscu.
+func TestClean(t *testing.T) {
+	app := t.TempDir()
+	t.Setenv("APPDATA", app)
+	t.Setenv("HOME", app)
+	t.Setenv("USERPROFILE", app)
+	mc := filepath.Join(app, ".minecraft")
+	put := func(n, s string) {
+		if err := write(filepath.Join(app, filepath.FromSlash(n)), []byte(s)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	has := func(n string) bool { _, err := os.Stat(filepath.Join(app, filepath.FromSlash(n))); return err == nil }
+	put(".minecraft/launcher_profiles.json", `{"profiles":{}}`)
+	put(".minecraft/mods/minecraft-rhyme-mod-0.1.0.jar", "x")
+	put(".minecraft/mods/inny.jar", "x")
+	put(".minecraft/rymcraft-models/ggml-small-q5_1.bin", "model")
+	put(".minecraft/rymcraft-models/ggml-base-q5_1.bin.part", "urwany")
+	put(".minecraft/rymcraft-nawijki/a/wynik.txt", "wers")
+	put(".minecraft/config/rymcraft-client.json", `{"mic":"USB","model":"small-q5_1"}`)
+	put("ModrinthApp/profiles/Rhyme Mod/mods/minecraft-rhyme-mod-0.2.0.jar", "x")
+	put("ModrinthApp/profiles/Rhyme Mod/rymcraft-models/ggml-base-q5_1.bin", "stary model")
+	put("ModrinthApp/profiles/Rhyme Mod/saves/a/level.dat", "świat")
+	put("Rhyme Mod/Rhyme-Mod-0.2.1.mrpack", "x")
+	if err := install(mc); err != nil {
+		t.Fatal(err)
+	}
+	if o := outdated(mc); len(o) != 2 {
+		t.Fatal("starsze wersje:", o)
+	}
+	gone, err := clean(mc, true)
+	if err != nil || len(gone) != 2 || len(scan(mc)) != 1 {
+		t.Fatal(gone, err, scan(mc))
+	}
+	for n, want := range map[string]bool{
+		".minecraft/rhyme-mod/rymcraft-models/ggml-small-q5_1.bin": true,
+		".minecraft/rhyme-mod/rymcraft-models/ggml-base-q5_1.bin":  false,
+		".minecraft/rhyme-mod/config/rymcraft-client.json":         true,
+		".minecraft/rymcraft-models":                               false,
+		".minecraft/rymcraft-nawijki/a/wynik.txt":                  true,
+		".minecraft/mods/inny.jar":                                 true,
+		"ModrinthApp/profiles/Rhyme Mod/saves/a/level.dat":         true,
+		"ModrinthApp/profiles/Rhyme Mod/rymcraft-models":           false,
+		"Rhyme Mod/Rhyme-Mod-0.2.1.mrpack":                         false,
+	} {
+		if has(n) != want {
+			t.Fatal(n, "powinno być:", want)
+		}
+	}
+	// odinstalowanie z odznaczonym modelem zostawia model i nawijki
+	put(".minecraft/rhyme-mod/rymcraft-nawijki/b/wynik.txt", "wers")
+	if err := scan(mc)[0].remove(mc, true); err != nil || !has(".minecraft/rhyme-mod/rymcraft-models/ggml-small-q5_1.bin") || !has(".minecraft/rhyme-mod/rymcraft-nawijki/b/wynik.txt") || len(scan(mc)) != 0 {
+		t.Fatal("model i nawijki miały zostać", err)
+	}
+	if compare("0.10.0", "0.9.1") <= 0 || compare("0.3.0", "0.3.0") != 0 || len(supported()) == 0 || target != supported()[0] {
+		t.Fatal("porównywanie wersji")
 	}
 }
 
