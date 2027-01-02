@@ -43,7 +43,7 @@ public final class Audio {
     public interface Live { void frame(int at, float[] f); }
 
     /** Nagranie dla Whispera i wykrywania sylab. */
-    static float[] speech(float[] a) { return Resample.to(a, Opus.RATE, RATE); }
+    public static float[] speech(float[] a) { return Resample.to(a, Opus.RATE, RATE); }
 
     /** Nagrywa przez podany czas (48 kHz). started jest wołane, gdy mikrofon już działa, i zwraca, po ilu sekundach słychać bit: o tyle przesuwa się początek nagrania. */
     public static float[] record(String mic, double seconds, java.util.function.DoubleSupplier started, Live live) throws LineUnavailableException {
