@@ -6,60 +6,62 @@ import java.nio.file.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.sound.sampled.*;
+import rymcraft.Clip;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import rymcraft.Clip;
 import rymcraft.*;
 
-/** Nagrania z bitew: do odsłuchu w menu i do plików w rymcraft-nawijki (dźwięk każdej czwórki i wynik.txt). */
+/** Nagrania z bitew: odsłuch w menu i własna kopia gracza w rymcraft-nawijki (dźwięk, wynik.txt i wynik.json). Wspólną historię trzyma serwer. */
 final class Takes {
     static final Path DIR = FabricLoader.getInstance().getGameDir().resolve("rymcraft-nawijki");
     private static final AudioFormat PCM = new AudioFormat(Audio.RATE, 16, 1, true, false), ULAW = new AudioFormat(AudioFormat.Encoding.ULAW, Audio.RATE, 8, 1, 1, Audio.RATE, false);
-    /** Czwórki ostatniej bitwy, po numerze kolejki. */
-    private static final Map<Integer, byte[]> clips = new ConcurrentHashMap<>();
-    private static volatile int battle = -1;
+    /** Ostatnio słyszane czwórki, po "bitwa/czwórka". */
+    private static final Map<String, byte[]> clips = Collections.synchronizedMap(new LinkedHashMap<>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, byte[]> e) { return size() > 24; }
+    });
     private static int savedNo = -1;
     private static Path saved;
+    /** Na którą czwórkę czekamy z serwera i na jakim bicie ją puścić. */
+    private static String wanted = "";
+    private static JsonObject wantedBeat;
 
-    private static synchronized void put(int no, int turn, byte[] ulaw) {
-        if (no != battle) { clips.clear(); battle = no; }
-        clips.put(turn, ulaw);
-    }
+    private static String key(int no, int turn) { return no + "/" + turn; }
 
-    /** Własne nagranie, od początku odliczania. */
+    /** Własne nagranie, od początku odliczania. Serwer trzyma je w historii, jeśli nawijki są udostępniane. */
     static void mine(int no, int turn, float[] a) {
         float peak = 0.02f;
         for (float v : a) peak = Math.max(peak, Math.abs(v));
-        byte[] pcm = new byte[a.length * 2];
-        for (int i = 0; i < a.length; i++) {
-            short s = (short) (a[i] / peak * 30000);
-            pcm[i * 2] = (byte) s;
-            pcm[i * 2 + 1] = (byte) (s >> 8);
-        }
-        byte[] u = convert(pcm, PCM, ULAW);
-        put(no, turn, u);
-        if (RhymeClient.settings.shareTakes && u.length <= Clip.MAX) Minecraft.getInstance().execute(() -> { if (ClientPlayNetworking.canSend(Clip.TYPE)) ClientPlayNetworking.send(new Clip(no, turn, u)); });
+        byte[] u = Ulaw.encode(a, 0.9f / peak);
+        clips.put(key(no, turn), u);
+        if ((RhymeClient.rules.shareAll || RhymeClient.settings.shareTakes) && u.length <= Clip.MAX) Minecraft.getInstance().execute(() -> { if (ClientPlayNetworking.canSend(Clip.TYPE)) ClientPlayNetworking.send(new Clip(no, turn, u)); });
     }
 
-    static void receive(Clip c) { put(c.battle(), c.turn(), c.audio()); }
+    static void receive(Clip c) {
+        clips.put(key(c.battle(), c.turn()), c.audio());
+        if (key(c.battle(), c.turn()).equals(wanted)) play(c.audio(), wantedBeat);
+    }
 
-    static boolean has(int no, int turn) { return no == battle && clips.containsKey(turn); }
+    /** Puszcza czwórkę z bitem pod spodem, tak jak brzmiała w bitwie. Gdy nie ma jej u gracza, prosi serwer. beat = obiekt z polami beat, seed, bpm, bars. */
+    static void listen(int no, int turn, JsonObject beat) {
+        wanted = key(no, turn);
+        wantedBeat = beat;
+        byte[] u = clips.get(wanted);
+        if (u != null) play(u, beat); else RhymeClient.send(Msg.of("listen", "no", no, "turn", turn));
+    }
+    /** Czy właśnie gra ta czwórka. */
+    static boolean playing(int no, int turn) { return Audio.isPlaying() && key(no, turn).equals(wanted); }
 
-    /** Głos z bitem pod spodem, tak jak brzmiało to w bitwie. */
-    static void play(JsonObject result, int turn) {
-        byte[] u = clips.get(turn);
-        if (u == null) return;
+    private static void play(byte[] u, JsonObject b) {
         RhymeClient.POOL.execute(() -> {
             byte[] pcm = convert(u, ULAW, PCM);
-            float[] m = Audio.beat(result.get("beat").getAsInt(), result.get("seed").getAsLong(), result.get("bpm").getAsInt(), result.get("bars").getAsInt()).clone();
+            float[] m = Audio.beat(b.get("beat").getAsInt(), b.get("seed").getAsLong(), b.get("bpm").getAsInt(), b.get("bars").getAsInt()).clone();
             for (int i = 0; i < m.length; i++) {
                 double p = i * (double) Audio.RATE / 44100;
                 int k = (int) p;
-                float a = at(pcm, k), b = at(pcm, k + 1);
-                m[i] = m[i] * 0.55f * RhymeClient.settings.beatVolume + (float) (a + (b - a) * (p - k)) * 0.7f;
+                float x = at(pcm, k), y = at(pcm, k + 1);
+                m[i] = m[i] * 0.55f * RhymeClient.settings.beatVolume + (float) (x + (y - x) * (p - k)) * 0.7f;
             }
             Audio.play(m, 1);
         });
@@ -103,13 +105,13 @@ final class Takes {
         for (JsonElement e : o.getAsJsonArray("rows")) {
             JsonObject r = e.getAsJsonObject();
             b.append('\n').append(names.get(i)).append(": ").append(r.get("total").getAsInt()).append("  (").append(RhymeClient.tr("rymy ", "rhymes ")).append(r.get("rhymes").getAsInt()).append(", flow ").append(r.get("flow").getAsInt())
-                .append(RhymeClient.tr(", sens ", ", sense ")).append(r.get("sense").getAsInt()).append(r.get("punch").getAsInt() < 0 ? "" : ", punchline " + r.get("punch").getAsInt()).append(")\n");
+                .append(r.get("sense").getAsInt() < 0 ? "" : RhymeClient.tr(", sens ", ", sense ") + r.get("sense").getAsInt()).append(r.get("punch").getAsInt() < 0 ? "" : ", punchline " + r.get("punch").getAsInt()).append(")\n");
             for (JsonElement t : r.getAsJsonArray("takes")) {
                 JsonObject k = t.getAsJsonObject();
                 int turn = k.get("turn").getAsInt();
                 b.append("  [").append(k.get("total").getAsInt()).append("]\n");
                 for (JsonElement l : k.getAsJsonArray("lines")) b.append("  ").append(l.getAsString()).append('\n');
-                byte[] u = has(no, turn) ? clips.get(turn) : null;
+                byte[] u = clips.get(key(no, turn));
                 if (u == null || again) continue;
                 byte[] pcm = convert(u, ULAW, PCM);
                 try (AudioInputStream in = new AudioInputStream(new ByteArrayInputStream(pcm), PCM, pcm.length / 2)) {
@@ -119,5 +121,6 @@ final class Takes {
             i++;
         }
         Files.writeString(saved.resolve("wynik.txt"), b);
+        Files.writeString(saved.resolve("wynik.json"), new GsonBuilder().setPrettyPrinting().create().toJson(o)); // czasy sylab i słów, do strojenia oceny
     }
 }

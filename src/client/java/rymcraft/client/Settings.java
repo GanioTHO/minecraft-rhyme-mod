@@ -11,17 +11,34 @@ public final class Settings {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("rymcraft-client.json");
 
     public String mic = "";
-    /** Język rapu (rozpoznawanie i ocena). */
-    public String lang = "pl";
     /** Język napisów moda. */
     public String ui;
     public String model = "small-q5_1";
+    /** Czy model był już dobrany do tego komputera. */
+    public boolean modelPicked;
     public float beatVolume = 0.6f;
     /** Ciemny wariant wyglądu. */
     public boolean dark;
     /** Zapisuj nagrania i teksty bitew w rymcraft-nawijki. */
     public boolean saveTakes = true;
-    /** Wysyłaj swoje nagranie innym graczom z serwera, żeby mogli je odsłuchać. */
+    /** Głos w grze: 0 wyłączony, 1 tylko nawijki w bitwach, 2 także rozmowy z bliska. */
+    public int voice = 1;
+    public float voiceVolume = 1;
+    /** Mówienie z przytrzymanym klawiszem zamiast samego głosu. */
+    public boolean pushToTalk;
+    /** Od jakiej głośności mikrofon łapie rozmowę, w promilach. */
+    public int gate = 25;
+    /** Okna, zakładki i wyniki wjeżdżają płynnie. */
+    public boolean anim = true;
+    /** Ile sekund podsumowanie zostaje na ekranie po ogłoszeniu wyniku. */
+    public int resultSeconds = 5;
+    /** Ranking na ekranie. */
+    public boolean board = true;
+    /** Tryb nagrywania: 0 wyłączony, 1 poziomo 16:9, 2 pionowo 9:16. */
+    public int film;
+    /** Serwery, na których gracz widział już informację o nagrywaniu. */
+    public java.util.Set<String> notices = new java.util.TreeSet<>();
+    /** Udostępniaj swoje nawijki innym, gdy serwer pozwala o tym decydować. */
     public boolean shareTakes = true;
 
     static Settings load() {
@@ -31,9 +48,13 @@ public final class Settings {
         } catch (Exception e) { System.err.println("[rymcraft] ustawienia: " + e); }
         if (s == null) s = new Settings();
         if (s.mic == null) s.mic = "";
-        if (!"en".equals(s.lang)) s.lang = "pl";
-        if (!"en".equals(s.ui) && !"pl".equals(s.ui)) s.ui = s.lang;
+        if (!"en".equals(s.ui)) s.ui = "pl";
+        if (s.notices == null) s.notices = new java.util.TreeSet<>();
+        s.resultSeconds = Math.clamp(s.resultSeconds, 2, 20);
+        s.film = 0; // tryb nagrywania włącza się na jedną sesję
         if (!java.util.List.of(MODELS).contains(s.model)) s.model = "small-q5_1";
+        if (!s.modelPicked && s.model.equals("small-q5_1") && Runtime.getRuntime().availableProcessors() >= 12) s.model = MODELS[2]; // mocny procesor udźwignie dokładny
+        s.modelPicked = true;
         return s;
     }
 

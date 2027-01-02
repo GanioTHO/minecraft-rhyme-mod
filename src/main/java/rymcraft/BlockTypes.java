@@ -9,6 +9,8 @@ public final class BlockTypes {
     /** tier: 0 łatwy, 1 średni, 2 trudny, 3 hardkor. topic = początki słów "na temat", words = początki nazwy, którą trzeba nawinąć ("$" na końcu: tylko całe słowo). */
     public record Type(String id, int tier, String pl, String en, List<String> topic, String icon, List<String> words) {
         public String name(String lang) { return lang.equals("en") ? en : pl; }
+        /** Wymiar: w świecie blokuje portal, a nie kopanie. */
+        public boolean gate() { return id.equals("nether") || id.equals("end"); }
     }
 
     public static final Map<String, Type> ALL = new LinkedHashMap<>();
@@ -28,6 +30,17 @@ public final class BlockTypes {
         add("gold", 2, "Złoto", "Gold", mine + " złot bogat błysz sztab gold rich shin chain", "gold_ore deepslate_gold_ore", "złot gold");
         add("redstone", 2, "Redstone", "Redstone", mine + " redst czerw prąd kabl red power wire circuit", "redstone_ore deepslate_redstone_ore", "redston");
         add("diamond", 3, "Diament", "Diamond", mine + " diam błysz skarb niebies diamond shin treasure blue ice", "diamond_ore deepslate_diamond_ore", "diament diamond");
+        gate("nether", 2, "Nether", "Nether", "nether piek ogień ogni law diab czerw portal dusz hell fire lava devil heat burn", "netherrack", "nether neter neder piek");
+        gate("end", 3, "End", "The End", "end kres smok pust ciem gwiaz perł portal oko dragon void dark pearl eye star", "end_stone", "end$ ent$ endu$ endzie$ endem$ kres");
+    }
+
+    private static void gate(String id, int tier, String pl, String en, String topic, String icon, String words) {
+        ALL.put(id, of(id, tier, pl, en, topic, icon, words));
+    }
+
+    /** Temat bitwy, którego nie ma na liście bloków: mob, boss, skrzynka, stawka. */
+    static Type of(String id, int tier, String pl, String en, String topic, String icon, String words) {
+        return new Type(id, tier, pl, en, List.of(topic.split(" ")), "minecraft:" + icon, List.of(words.split(" ")));
     }
 
     private static void add(String id, int tier, String pl, String en, String topic, String blocks, String words) {

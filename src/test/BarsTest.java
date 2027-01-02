@@ -32,6 +32,8 @@ public class BarsTest {
         new Bar("K EN strong", "en", "Diamond", MINE, "I'm mining the treasure, you're whining for pressure", "I'm shining in leather, refining it better", "you're digging in gravel, you're looking unstable", "I'm bringing the diamonds right up to the table"),
     };
 
+    static int total(Judge.Score s, int flow) { return s.total() == 0 ? 0 : (int) Math.min(25 + 2 * s.rhymes(), Math.round(0.65 * s.rhymes() + 0.35 * flow)); }
+
     static double[] onsets(Bar b, int bpm) {
         double bar = 240.0 / bpm;
         List<Double> o = new ArrayList<>();
@@ -44,14 +46,14 @@ public class BarsTest {
 
     public static void main(String[] a) {
         if (a.length > 0) { // tabela do wklejenia
-            System.out.println("| zwrotka | rymy | sens | wynik |\n|---|---|---|---|");
+            System.out.println("| zwrotka | rymy | wynik |\n|---|---|---|");
             for (Bar b : BARS) {
                 Judge.Score s = Judge.judge(new Judge.Take(String.join(" ", b.lines), b.lang, onsets(b, 90), 90, 4), List.of(b.topic.split(" ")));
-                System.out.printf("| **%s** (%s): %s | %d | %d | **%d** |%n", b.id.replace("K ", "kontrolna, "), b.block, String.join(" / ", b.lines), s.rhymes(), s.sense(), Judge.total(s.rhymes(), 50, s.sense(), -1));
+                System.out.printf("| **%s** (%s): %s | %d | **%d** |%n", b.id.replace("K ", "kontrolna, "), b.block, String.join(" / ", b.lines), s.rhymes(), total(s, 50));
             }
             return;
         }
-        System.out.printf("%-26s %5s %5s %7s %7s  %s%n", "zwrotka", "rymy", "sens", "flow50", "flow80", "końce wersów / komentarz");
+        System.out.printf("%-26s %5s %7s %7s  %s%n", "zwrotka", "rymy", "flow50", "flow80", "końce wersów / komentarz");
         for (Bar b : BARS) {
             Judge.Score s = Judge.judge(new Judge.Take(String.join(" ", b.lines), b.lang, onsets(b, 90), 90, 4), List.of(b.topic.split(" ")));
             boolean split = true;
@@ -61,7 +63,7 @@ public class BarsTest {
                 ends.append(e).append(' ');
                 if (i < b.lines.length && !b.lines[i].toLowerCase().replaceAll("[^\\p{L}' ]", "").endsWith(e)) split = false;
             }
-            System.out.printf("%-26s %5d %5d %7d %7d  %s%s| %s%n", b.id, s.rhymes(), s.sense(), Judge.total(s.rhymes(), 50, s.sense(), -1), Judge.total(s.rhymes(), 80, s.sense(), -1), ends, split ? "" : "(ZŁY PODZIAŁ) ", s.comment());
+            System.out.printf("%-26s %5d %7d %7d  %s%s| %s%n", b.id, s.rhymes(), total(s, 50), total(s, 80), ends, split ? "" : "(ZŁY PODZIAŁ) ", s.comment());
         }
     }
 }

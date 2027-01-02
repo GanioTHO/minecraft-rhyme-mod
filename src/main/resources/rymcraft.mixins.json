@@ -1,1 +1,1 @@
-{"required": true, "package": "rymcraft.mixin", "compatibilityLevel": "JAVA_25", "mixins": ["BlockMixin", "PlayerMixin"], "injectors": {"defaultRequire": 1}}
+{"required": true, "package": "rymcraft.mixin", "compatibilityLevel": "JAVA_25", "mixins": ["BlockMixin", "CrafterMixin", "CraftingMenuMixin", "EntityMixin", "ExplosionMixin", "HopperMixin", "MobMixin", "NameMixin", "PlayerMixin", "SmithingMenuMixin"], "injectors": {"defaultRequire": 1}}

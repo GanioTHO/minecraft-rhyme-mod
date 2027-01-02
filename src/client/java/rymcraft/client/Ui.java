@@ -1,12 +1,26 @@
 package rymcraft.client;
 
+import com.google.gson.*;
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.*;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.*;
+import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.item.*;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Wspólny wygląd HUD-u i menu: paleta w dwóch wariantach i kilka klocków do rysowania. Kolory zmienia się tylko tutaj. */
 final class Ui {
@@ -95,6 +109,15 @@ final class Ui {
         g.fakeItem(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))), x, y);
     }
 
+    /** Ikonka przedmiotu w skali. */
+    static void big(GuiGraphicsExtractor g, String id, int x, int y, float scale) {
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale);
+        item(g, id, 0, 0);
+        g.pose().popMatrix();
+    }
+
     static String cut(Font f, String s, int w) { return f.width(s) <= w ? s : f.plainSubstrByWidth(s, w - f.width("...")) + "..."; }
 
     /** Mała kłódka 7x9 rysowana prostokątami. */
@@ -130,14 +153,86 @@ final class Ui {
         return r;
     }
 
-    /** Końcówka wersu w kolorze swojego rymu (group = -1: bez rymu), z pulsującą poświatą. */
-    static void rhymed(GuiGraphicsExtractor g, Font f, String s, int group, int x, int y, double a, double glow) {
-        if (group < 0) { text(g, f, s, x, y, alpha(TEXT, a)); return; }
-        int sp = s.lastIndexOf(' ') + 1, c = RHYME[group % RHYME.length];
-        String head = s.substring(0, sp), end = s.substring(sp);
-        int ex = x + f.width(head), ew = f.width(end);
-        for (int i = 3; i > 0; i--) g.fill(ex - i, y - i + 1, ex + ew + i - 1, y + 7 + i, alpha(c, a * glow * 0.1));
-        text(g, f, head, x, y, alpha(TEXT, a));
-        text(g, f, end, ex, y, alpha(c, a));
+    /** Kawałek wersu po złamaniu; marks = numer rymu każdego słowa. */
+    record Row(String text, int[] marks) {}
+
+    /** Łamie wers i rozdziela po kawałkach kolory rymów. */
+    static java.util.List<Row> rows(Font f, String line, JsonArray marks, int w) {
+        java.util.List<Row> r = new java.util.ArrayList<>();
+        int at = 0;
+        for (String s : wrap(f, line, w)) {
+            int[] m = new int[s.split(" ").length];
+            for (int i = 0; i < m.length; i++, at++) m[i] = marks != null && at < marks.size() ? marks.get(at).getAsInt() : -1;
+            r.add(new Row(s, m));
+        }
+        return r;
+    }
+    static JsonArray marks(JsonObject take, int line) {
+        JsonArray m = take.has("marks") ? take.getAsJsonArray("marks") : null;
+        return m == null || line >= m.size() ? null : m.get(line).getAsJsonArray();
+    }
+
+    /** Wers, w którym każde rymujące się słowo ma kolor swojego rymu i pulsującą poświatę. */
+    static void rhymed(GuiGraphicsExtractor g, Font f, Row r, int x, int y, double a, double glow) {
+        String[] w = r.text.split(" ");
+        for (int i = 0; i < w.length; i++) {
+            int k = i < r.marks.length ? r.marks[i] : -1, ww = f.width(w[i]);
+            if (k >= 0) for (int j = 3; j > 0; j--) g.fill(x - j, y - j + 1, x + ww + j - 1, y + 7 + j, alpha(RHYME[k % RHYME.length], a * glow * 0.1));
+            text(g, f, w[i], x, y, alpha(k < 0 ? TEXT : RHYME[k % RHYME.length], a));
+            x += ww + f.width(" ");
+        }
+    }
+
+    /** Ile z ruchu już się wykonało, 0..1. Przy wyłączonych animacjach od razu 1. */
+    static double move(double seconds, double length) { return RhymeClient.settings.anim ? ease(seconds / length) : 1; }
+
+    // ---- przeciwnik na obrazku: duży blok albo żywy model moba ----
+
+    private static String foeId = "", bad = "";
+    private static Entity foe;
+
+    /** Blok, mob albo boss wpisany w prostokąt. angle = obrót moba w stopniach. */
+    static void foe(GuiGraphicsExtractor g, String entity, String item, int x0, int y0, int x1, int y1, float angle) {
+        int w = x1 - x0, h = y1 - y0;
+        if (w <= 0 || h <= 0 || x1 < 0 || x0 > g.guiWidth()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (!entity.isEmpty() && mc.level != null) try {
+            if (!entity.equals(foeId) || foe == null || foe.level() != mc.level) {
+                foe = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(entity)).create(mc.level, EntitySpawnReason.COMMAND);
+                foe.setId(-7001); // model bez numeru nie da się narysować
+                foeId = entity;
+            }
+            var s = state(mc, foe);
+            if (s instanceof LivingEntityRenderState l) { l.bodyRot = 180 + angle; l.yRot = 0; l.xRot = 0; }
+            boolean dragon = entity.endsWith("ender_dragon");
+            float size = dragon ? h * 0.13f : Math.min(h * 0.9f / s.boundingBoxHeight, w * 0.8f / s.boundingBoxWidth);
+            g.entity(s, size, new Vector3f(0, dragon ? 1.5f : s.boundingBoxHeight / 2, 0), new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(), x0, y0, x1, y1);
+            return;
+        } catch (RuntimeException e) { if (!bad.equals(entity)) rymcraft.RhymeMod.LOG.warn("Model {} na obrazku", entity, e); bad = foeId = entity; foe = null; } // model, którego nie da się tak pokazać: zostaje przedmiot
+        var st = new TrackingItemStackRenderState();
+        mc.getItemModelResolver().updateForTopItem(st, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item))), ItemDisplayContext.GUI, mc.level, null, 0);
+        g.guiRenderState.addPicturesInPictureState(new BigItem(st, x0, y0, x1, y1, Math.min(w, h), null));
+    }
+    private static EntityRenderState state(Minecraft mc, Entity e) {
+        EntityRenderer<? super Entity, ?> r = mc.getEntityRenderDispatcher().getRenderer(e);
+        EntityRenderState s = r.createRenderState(e, 1);
+        s.shadowPieces.clear();
+        s.outlineColor = 0;
+        return s;
+    }
+
+    /** Przedmiot narysowany w dowolnej wielkości, a nie powiększony z ikonki. */
+    record BigItem(TrackingItemStackRenderState item, int x0, int y0, int x1, int y1, float scale, ScreenRectangle scissorArea) implements PictureInPictureRenderState {
+        @Override public ScreenRectangle bounds() { return PictureInPictureRenderState.getBounds(x0, y0, x1, y1, scissorArea); }
+    }
+    static final class BigItemRenderer extends PictureInPictureRenderer<BigItem> {
+        @Override public Class<BigItem> getRenderStateClass() { return BigItem.class; }
+        @Override protected void renderToTexture(BigItem s, PoseStack pose, SubmitNodeCollector out) {
+            pose.scale(1, -1, -1);
+            Minecraft.getInstance().gameRenderer.lighting().setupFor(s.item.usesBlockLight() ? Lighting.Entry.ITEMS_3D : Lighting.Entry.ITEMS_FLAT);
+            s.item.submit(pose, out, 15728880, OverlayTexture.NO_OVERLAY, 0);
+        }
+        @Override protected float getTranslateY(int height, int guiScale) { return height / 2f; }
+        @Override protected String getTextureLabel() { return "rymcraft_item"; }
     }
 }

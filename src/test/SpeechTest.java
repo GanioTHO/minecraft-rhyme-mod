@@ -6,7 +6,7 @@ public class SpeechTest {
     public static void main(String[] a) throws Exception {
         System.setProperty("rymcraft.fakeMic", a[1]);
         Speech.prepare(Path.of(a[0]), "base-q5_1");
-        String s = Speech.transcribe(Audio.record("", 11, () -> {}), a[2], "");
+        String s = Speech.transcribe(Audio.record("", 11, () -> 0, (at, f) -> {}), a[2], "");
         System.out.println(System.getProperty("os.name") + ": " + s);
         System.out.println("Mikrofony: " + Audio.microphones());
         if (!s.toLowerCase().contains(a[3])) { System.err.println("Oczekiwano: " + a[3]); System.exit(1); }

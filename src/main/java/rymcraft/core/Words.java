@@ -21,6 +21,44 @@ public final class Words {
     /** To samo dla całego słowa: "korona" zaliczy też "koronę", ale "raz" nie zaliczy "razem". */
     public static boolean saysWhole(String text, String lang, String word) { return find(text, lang, List.of(word), true); }
 
+    private static final String[] VOCAB_PL = "blok dąb brzoza świerk drewno kamień diament żelazo złoto węgiel redstone kilof siekiera creeper zombie szkielet enderman lawa skrzynka nether portal".split(" "),
+        VOCAB_EN = "block oak birch spruce wood stone diamond iron gold coal redstone pickaxe creeper zombie skeleton enderman lava chest nether portal".split(" ");
+
+    /** Zamienia słowa usłyszane "prawie dobrze" na słowa z gry: "blog" na "blok", "diamet" na "diament". Tylko gdy brzmią tak samo albo brakuje jednej spółgłoski w długim słowie. */
+    public static String tidy(String text, String lang, String... extra) {
+        List<String> v = new ArrayList<>(Arrays.asList(lang.equals("en") ? VOCAB_EN : VOCAB_PL));
+        for (String e : extra) for (String x : e.toLowerCase(Locale.ROOT).split("[^\\p{L}]+")) if (x.length() > 2) v.add(x);
+        StringBuilder b = new StringBuilder();
+        for (String w : text.split("(?<=[^\\p{L}])|(?=[^\\p{L}])")) {
+            String low = w.toLowerCase(Locale.ROOT), to = w;
+            if (low.length() > 2 && !v.contains(low)) for (String x : v) {
+                String p = sound(low, lang), q = sound(x, lang);
+                if (p.equals(q) || p.length() >= 6 && q.length() >= 6 && vowels(p).equals(vowels(q)) && distance(p, q) == 1) { to = x; break; }
+            }
+            b.append(to);
+        }
+        return b.toString();
+    }
+    public static int syllables(String text, String lang) { return Phonetics.words(text, lang).stream().mapToInt(Phonetics.Word::syllables).sum(); }
+
+    /** Ucina zapętlony tekst: fraza, która wraca zaraz po sobie, zostaje raz. Dopóki sylab nie jest najwyżej max. */
+    public static String unloop(String text, String lang, int max) {
+        List<String> w = new ArrayList<>(List.of(text.trim().split("\\s+")));
+        while (syllables(String.join(" ", w), lang) > max) {
+            int from = -1, to = 0;
+            for (int n = w.size() / 2; n > 0 && from < 0; n--) for (int gap = 0; gap <= (n > 4 ? 2 : 0) && from < 0; gap++) // długa fraza może wrócić po krótkim wtrąceniu
+                for (int i = 0; i + 2 * n + gap <= w.size(); i++) if (same(w.subList(i, i + n), w.subList(i + n + gap, i + 2 * n + gap))) { from = i + n; to = i + 2 * n + gap; break; }
+            if (from < 0) break;
+            w.subList(from, to).clear();
+        }
+        return String.join(" ", w);
+    }
+    private static boolean same(List<String> a, List<String> b) {
+        for (int i = 0; i < a.size(); i++) if (!a.get(i).replaceAll("[^\\p{L}]", "").equalsIgnoreCase(b.get(i).replaceAll("[^\\p{L}]", ""))) return false;
+        return true;
+    }
+    private static String vowels(String ph) { return ph.replaceAll("[^" + Phonetics.VOWELS + "]", ""); }
+
     private static boolean find(String text, String lang, Collection<String> words, boolean whole) {
         String[] t = text.toLowerCase(Locale.ROOT).split("[^\\p{L}]+");
         for (int i = 0; i < t.length; i++) {

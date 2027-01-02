@@ -12,7 +12,7 @@ public final class Audio {
     public static List<String> microphones() {
         List<String> r = new ArrayList<>();
         r.add("");
-        for (Mixer.Info i : AudioSystem.getMixerInfo()) {
+        for (javax.sound.sampled.Mixer.Info i : AudioSystem.getMixerInfo()) {
             try {
                 for (Line.Info l : AudioSystem.getMixer(i).getTargetLineInfo())
                     if (TargetDataLine.class.isAssignableFrom(l.getLineClass())) { r.add(i.getName()); break; }
@@ -21,13 +21,13 @@ public final class Audio {
         return r;
     }
 
-    private static TargetDataLine open(String mic) throws LineUnavailableException {
+    static TargetDataLine open(String mic) throws LineUnavailableException {
         Exception last = null;
         for (int rate : new int[]{16000, 48000, 44100}) for (int ch : new int[]{1, 2}) {
             AudioFormat f = new AudioFormat(rate, 16, ch, true, false);
             try {
                 TargetDataLine l = null;
-                for (Mixer.Info i : AudioSystem.getMixerInfo())
+                for (javax.sound.sampled.Mixer.Info i : AudioSystem.getMixerInfo())
                     if (!mic.isEmpty() && i.getName().equals(mic)) l = AudioSystem.getTargetDataLine(f, i);
                 if (l == null) l = AudioSystem.getTargetDataLine(f);
                 l.open(f, rate * ch * 2 / 5);
@@ -39,66 +39,40 @@ public final class Audio {
         throw e;
     }
 
-    /** Nagrywa przez podany czas. started jest wołane, gdy mikrofon już działa. */
-    public static float[] record(String mic, double seconds, Runnable started) throws LineUnavailableException {
-        String fake = System.getProperty("rymcraft.fakeMic"); // testy bez mikrofonu: WAV 16 kHz mono zamiast nagrania
-        if (fake != null) return fakeRecord(fake, seconds, started);
-        TargetDataLine l = open(mic);
+    public interface Live { void frame(int at, float[] f); }
+
+    /** Nagrywa przez podany czas. started jest wołane, gdy mikrofon już działa, i zwraca, po ilu sekundach słychać bit: o tyle przesuwa się początek nagrania. */
+    public static float[] record(String mic, double seconds, java.util.function.DoubleSupplier started, Live live) throws LineUnavailableException {
+        int total = (int) (seconds * RATE);
+        float[] all = new float[total + RATE]; // zapas na opóźnienie wyjścia
+        int[] n = {0, 0};
+        boolean[] go = {false};
+        var first = new java.util.concurrent.CountDownLatch(1);
+        var end = new java.util.concurrent.CountDownLatch(1);
+        Mic.Tap tap = f -> {
+            first.countDown();
+            synchronized (n) {
+                if (!go[0]) return;
+                int m = Math.min(f.length, all.length - n[0]);
+                System.arraycopy(f, 0, all, n[0], m);
+                n[0] += m;
+                live.frame(n[0] - m - n[1], f);
+                if (n[0] >= total + n[1]) end.countDown();
+            }
+        };
+        Mic.listen(mic, tap);
         try {
-            AudioFormat f = l.getFormat();
-            int ch = f.getChannels(), rate = (int) f.getSampleRate(), total = (int) (seconds * rate), n = 0;
-            float[] raw = new float[total];
-            byte[] buf = new byte[rate / 50 * ch * 2];
-            l.start();
-            started.run();
-            while (n < total) {
-                int got = l.read(buf, 0, buf.length);
-                if (got <= 0) break;
-                float peak = 0;
-                for (int i = 0; i + ch * 2 <= got && n < total; i += ch * 2) {
-                    float s = 0;
-                    for (int c = 0; c < ch; c++) s += (short) (buf[i + c * 2] & 255 | buf[i + c * 2 + 1] << 8) / 32768f / ch;
-                    raw[n++] = s;
-                    peak = Math.max(peak, Math.abs(s));
-                }
-                level = peak;
+            if (!first.await(4, java.util.concurrent.TimeUnit.SECONDS)) throw new LineUnavailableException("Mikrofon nic nie wysyła");
+            synchronized (n) {
+                Mic.restart();
+                n[1] = Math.min(RATE / 2, (int) (started.getAsDouble() * RATE));
+                go[0] = true;
             }
-            return resample(Arrays.copyOf(raw, n), rate);
-        } finally {
-            level = 0;
-            l.stop();
-            l.close();
-        }
-    }
-
-    private static float[] fakeRecord(String wav, double seconds, Runnable started) throws LineUnavailableException {
-        started.run();
-        try (AudioInputStream in = AudioSystem.getAudioInputStream(new java.io.File(wav))) {
-            byte[] b = in.readAllBytes();
-            float[] r = new float[(int) (seconds * RATE)];
-            for (int i = 0; i < r.length && i * 2 + 1 < b.length; i++) r[i] = (short) (b[i * 2] & 255 | b[i * 2 + 1] << 8) / 32768f;
-            for (int i = 0; i < r.length; i += RATE / 50) { // poziom na żywo jak z prawdziwego mikrofonu
-                float peak = 0;
-                for (int j = i; j < Math.min(r.length, i + RATE / 50); j++) peak = Math.max(peak, Math.abs(r[j]));
-                level = peak;
-                Thread.sleep(20);
-            }
-            level = 0;
-            return r;
-        } catch (Exception e) { throw new LineUnavailableException("fakeMic: " + e); }
-    }
-
-    static float[] resample(float[] a, int rate) {
-        if (rate == RATE) return a;
-        double k = (double) rate / RATE;
-        float[] r = new float[(int) (a.length / k)];
-        for (int i = 0; i < r.length; i++) { // uśrednianie okna = prosty filtr antyaliasingowy
-            int s = (int) (i * k), e = Math.max(s + 1, Math.min(a.length, (int) ((i + 1) * k)));
-            float v = 0;
-            for (int j = s; j < e; j++) v += a[j];
-            r[i] = v / (e - s);
-        }
-        return r;
+            long until = System.nanoTime() + (long) ((seconds + 3) * 1e9);
+            while (!end.await(200, java.util.concurrent.TimeUnit.MILLISECONDS)) if (!Mic.alive() || System.nanoTime() > until) break;
+        } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        finally { Mic.stop(tap); }
+        synchronized (n) { go[0] = false; return Arrays.copyOfRange(all, n[1], Math.max(n[1], Math.min(n[0], total + n[1]))); }
     }
 
     /** Początki sylab w sekundach: lokalne wzrosty energii w paśmie głosu. */
@@ -157,7 +131,7 @@ public final class Audio {
 
     private static String cached = "";
     private static float[] beat;
-    private static volatile SourceDataLine playing;
+    private static volatile Mixer.Source playing;
 
     /** Bit gotowy do puszczenia. Liczy się raz na bitwę, bo wszystkie czwórki są na tym samym. */
     static synchronized float[] beat(int no, long seed, int bpm, int bars) {
@@ -166,33 +140,23 @@ public final class Audio {
         return beat;
     }
 
-    /** Puszcza dźwięk 44,1 kHz w tle; błąd wyjścia audio nie przerywa nagrania. Nowy dźwięk ucina poprzedni. */
+    /** Puszcza dźwięk 44,1 kHz w tle. Nowy ucina poprzedni. */
     static void play(float[] a, float volume) {
         stop();
-        byte[] d = new byte[a.length * 2];
-        for (int i = 0; i < a.length; i++) {
-            short s = (short) (Math.clamp(a[i] * volume, -1f, 1f) * 32000);
-            d[i * 2] = (byte) s;
-            d[i * 2 + 1] = (byte) (s >> 8);
-        }
-        Thread.ofPlatform().daemon().name("rymcraft-beat").start(() -> {
-            AudioFormat f = new AudioFormat(44100, 16, 1, true, false);
-            try (SourceDataLine l = AudioSystem.getSourceDataLine(f)) {
-                l.open(f, 8820);
-                l.start();
-                playing = l;
-                l.write(d, 0, d.length);
-                if (playing == l) l.drain();
-                if (playing == l) playing = null;
-            } catch (Exception e) { System.err.println("[rymcraft] dźwięk: " + e); }
-        });
+        int[] at = {0};
+        Mixer.Source s = (l, r, n) -> {
+            for (int i = 0; i < n && at[0] < a.length; i++, at[0]++) { l[i] += a[at[0]] * volume; r[i] += a[at[0]] * volume; }
+            return at[0] < a.length;
+        };
+        playing = s;
+        Mixer.play(s);
     }
 
-    static boolean isPlaying() { return playing != null; }
+    static boolean isPlaying() { return Mixer.has(playing); }
 
     static void stop() {
-        SourceDataLine l = playing;
+        Mixer.stop(playing);
         playing = null;
-        if (l != null) { l.stop(); l.flush(); l.close(); }
+        Talk.hush();
     }
 }

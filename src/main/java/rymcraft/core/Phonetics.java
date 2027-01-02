@@ -172,7 +172,7 @@ public final class Phonetics {
             double v = vow(ua.get(i)[0], ub.get(i)[0]), c = cons(ua.get(i)[1], ub.get(i)[1]);
             double s = v == 0 ? 0 : 0.6 * v + 0.4 * c;
             if (i < need) sum += s;
-            if (run && s >= 0.7) multi++; else run = false;
+            if (run && s >= 0.7 && !(i >= need && repeated(a, b, i))) multi++; else run = false;
         }
         double st = sum / need * (x.stress < 0 || y.stress < 0 ? 0.6 : 1);
         if (x.ph.equals(y.ph)) { st *= 0.25; multi = 0; } // to samo słowo to nie rym
@@ -180,16 +180,53 @@ public final class Phonetics {
         return new Rhyme(st, multi);
     }
 
+    /** Czy i-ta sylaba od końca należy w obu wersach do tego samego słowa. */
+    private static boolean repeated(List<Word> a, List<Word> b, int i) { return at(a, i).equals(at(b, i)); }
+    private static String at(List<Word> l, int i) {
+        for (Word w : l.reversed()) { if (i < w.syllables()) return w.text; i -= w.syllables(); }
+        return "";
+    }
+
     private static final String[] ENDINGS = ("łem łam łeś łaś liśmy łyśmy liście łyście ować ywać anie enie acie ecie amy emy imy ymy ają eją ego emu ami ach ość ości").split(" ");
 
     /** Rym częstochowski: ta sama końcówka gramatyczna i nic więcej wspólnego poza nią. */
     private static boolean grammatical(String a, String b) {
         for (String e : ENDINGS) if (a.endsWith(e) && b.endsWith(e)) {
-            int i = a.length() - e.length() - 1, j = b.length() - e.length() - 1, same = 0;
-            while (i >= 0 && j >= 0 && a.charAt(i--) == b.charAt(j--)) same++;
+            String x = polish(a).ph, y = polish(b).ph, z = polish(e).ph; // po brzmieniu, żeby "schodami / wodami" nie wpadło jako sama końcówka
+            int i = x.length() - z.length() - 1, j = y.length() - z.length() - 1, same = 0;
+            while (i >= 0 && j >= 0 && x.charAt(i--) == y.charAt(j--)) same++;
             return same < 2;
         }
         return false;
+    }
+
+    /** Słówka i wtrącenia: same z siebie nie robią rymu, a na końcu wersu można je pominąć. */
+    private static final Set<String> LOOSE = new HashSet<>(Arrays.asList(("tak nie jak no to ten ta te co ja ty my on a i o że już też tu tam się mi ci bo by jest są ej yo joł jo hej oh och ach ok okej elo ha haha ee yyy mmm dobra stary ziom ziomek brachu kurwa typie "
+        + "yeah yea yup nah man bro dude oh uh huh so like it is the you me i'm").split(" ")));
+    public static boolean loose(Word w) { return LOOSE.contains(w.text); }
+
+    /**
+     * Ile wart jest rym końców a i b, 0..1. Liczy się długość (ile sylab od końca brzmi tak samo, także przez granice słów) i dokładność.
+     * Pełny rym żeński to 0,75, męski w jednosylabowych słowach 0,55 (po angielsku 0,7), a trzy i więcej sylab blisko 1. single = porównuj tylko te dwa słowa.
+     */
+    public static double value(List<Word> a, List<Word> b, boolean single) {
+        Word x = a.getLast(), y = b.getLast();
+        if (x.ph.equals(y.ph)) { // "na mnie / dla mnie": liczy się to, co przed powtórzonym słówkiem
+            if (single || !loose(x) || a.size() < 2 || b.size() < 2) return 0;
+            return 0.7 * value(a.subList(0, a.size() - 1), b.subList(0, b.size() - 1), false);
+        }
+        if (single && (loose(x) || loose(y) || x.pl && (x.syllables() < 2 || y.syllables() < 2))) return 0;
+        Rhyme r = rhyme(a, b);
+        double st = r.strength;
+        boolean gram = x.pl && y.pl && grammatical(x.text, y.text);
+        if (gram) st /= 0.75;
+        double q = Math.clamp((st - 0.66) / 0.24, 0, 1);
+        if (q == 0) return 0;
+        int len = Math.max(r.syllables, 1);
+        boolean mono = tailUnits(x) < 2 || tailUnits(y) < 2;
+        double l = mono ? len == 1 ? x.pl ? 0.55 : 0.7 : len == 2 ? 0.8 : 1 : len <= 2 ? x.pl ? 0.75 : 0.85 : len == 3 ? 0.92 : 1;
+        if (loose(x) || loose(y)) l = len < 2 ? 0.08 : 0.4;
+        return q * l * (gram ? single ? 0 : 0.8 : 1);
     }
 
     private static int tailUnits(Word w) { return units(w.ph.substring(Math.min(Math.max(0, w.stress), w.ph.length()))).size(); }

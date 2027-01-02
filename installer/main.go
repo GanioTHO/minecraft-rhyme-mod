@@ -98,7 +98,7 @@ func main() {
 			d.radios = append(d.radios, "Minecraft "+v)
 		}
 		if o := outdated(*mc); len(o) > 0 {
-			d.check, d.checked = "Przy instalacji usuń starsze wersje moda razem z ich modelami głosu:", true
+			d.check, d.checked = "Odinstaluj starą wersję razem z jej modelami głosu:", true
 			for _, f := range o {
 				d.check += "\n" + f.String()
 			}

@@ -4,7 +4,8 @@ import io.github.givimad.whisperjni.*;
 import java.io.*;
 import java.net.*;
 import java.nio.file.*;
-import java.util.Arrays;
+import java.util.*;
+import rymcraft.core.Words;
 
 /** Lokalny Whisper (whisper.cpp). Model pobiera się raz, potem wszystko działa offline. */
 public final class Speech {
@@ -12,6 +13,8 @@ public final class Speech {
     private static WhisperJNI whisper;
     private static WhisperContext ctx;
     private static String loaded = "";
+    /** Kawałki ostatniego rozpoznania: [początek, koniec, tekst]. Biblioteka nie podaje czasów pojedynczych słów. */
+    static List<Object[]> parts = List.of();
 
     public static synchronized void prepare(Path dir, String model) throws IOException {
         if (ctx != null && loaded.equals(model)) return;
@@ -59,15 +62,34 @@ public final class Speech {
         for (float v : a) peak = Math.max(peak, Math.abs(v));
         float[] x = new float[a.length + Audio.RATE / 2]; // cisza na końcu, żeby nie ucinało ostatniego słowa
         for (int i = 0; i < a.length; i++) x[i] = a[i] / peak * 0.9f;
-        WhisperFullParams p = new WhisperFullParams();
+        String t = pass(x, end, lang, prompt, true);
+        // Whisper czasem wpada w pętlę i powtarza to samo bez końca. Widać to po tym, że sylab w tekście jest dużo więcej niż w nagraniu.
+        int most = (int) (on.length * 1.15 + 4), n = Words.syllables(t, lang);
+        if (n > most && (n > on.length * 1.5 + 8 || !Words.unloop(t, lang, most).equals(t))) t = Words.unloop(pass(x, end, lang, "", false), lang, most);
+        return t;
+    }
+
+    private static String pass(float[] x, double end, String lang, String prompt, boolean fast) {
+        WhisperFullParams p = new WhisperFullParams(WhisperSamplingStrategy.BEAN_SEARCH); // tak to się nazywa w bibliotece
+        p.beamSearchBeamSize = 5;
+        if (fast) { // tylko tyle, ile trwa nagranie, zamiast zawsze 30 s: 3-4 razy szybciej; bez wielokrotnych prób, bo pętle łapiemy sami
+            p.audioCtx = Math.min(1500, (int) (x.length * 50L / Audio.RATE) + 128);
+            p.temperatureInc = 0;
+        }
         p.language = lang;
         p.initialPrompt = prompt;
         p.noContext = true;
         p.printProgress = p.printTimestamps = p.printRealtime = p.printSpecial = false;
-        p.nThreads = Math.max(2, Math.min(8, Runtime.getRuntime().availableProcessors() / 2));
+        p.nThreads = Math.max(2, Math.min(12, Runtime.getRuntime().availableProcessors() / 2));
         if (whisper.full(ctx, p, x, x.length) != 0) throw new IllegalStateException("Whisper zwrócił błąd");
         StringBuilder b = new StringBuilder();
-        for (int i = 0; i < whisper.fullNSegments(ctx); i++) if (whisper.fullGetSegmentTimestamp0(ctx, i) / 100.0 < end) b.append(whisper.fullGetSegmentText(ctx, i)).append(' ');
+        List<Object[]> got = new ArrayList<>();
+        for (int i = 0; i < whisper.fullNSegments(ctx); i++) if (whisper.fullGetSegmentTimestamp0(ctx, i) / 100.0 < end) {
+            String s = whisper.fullGetSegmentText(ctx, i);
+            b.append(s).append(' ');
+            got.add(new Object[]{whisper.fullGetSegmentTimestamp0(ctx, i) / 100.0, whisper.fullGetSegmentTimestamp1(ctx, i) / 100.0, s.trim()});
+        }
+        parts = got;
         return b.toString().replaceAll("\\[[^\\]]*]|\\([^)]*\\)|\\*[^*]*\\*", " ").replaceAll("(?i)napisy (stworzone|wykonane)?.*amara\\.org.*", "").replaceAll("\\s+", " ").trim();
     }
 }

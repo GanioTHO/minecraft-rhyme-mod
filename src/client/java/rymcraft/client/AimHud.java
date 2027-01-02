@@ -28,7 +28,8 @@ final class AimHud {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.gui.screen() != null || mc.player.isCreative() || mc.player.isSpectator() || !mc.options.getCameraType().isFirstPerson()) return;
         if (!(mc.hitResult instanceof BlockHitResult h) || h.getType() != HitResult.Type.BLOCK) return;
-        BlockTypes.Type t = BlockTypes.of(mc.level.getBlockState(h.getBlockPos()));
+        var b = mc.level.getBlockState(h.getBlockPos());
+        BlockTypes.Type t = b.is(net.minecraft.world.level.block.Blocks.END_PORTAL_FRAME) ? BlockTypes.ALL.get("end") : BlockTypes.of(b);
         RhymeClient.Info i = t == null ? null : RhymeClient.types.get(t.id());
         if (i == null || i.open()) return;
         int x = g.guiWidth() / 2 + 9, y = g.guiHeight() / 2 - 4, cd = i.cooldown();

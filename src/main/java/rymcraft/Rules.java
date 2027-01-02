@@ -6,6 +6,8 @@ import java.util.*;
 public class Rules {
     public int[] threshold = {50, 60, 70, 85};
     public int[] cooldown = {60, 120, 180, 300}; // sekundy
+    /** Cooldown po nieudanej próbie solo, w procentach tego po przegranej bitwie. */
+    public int soloCooldown = 50;
     /** Numery bitów z Beats.ALL, z których losuje się bit na bitwę. Pusta = wszystkie. */
     public List<Integer> beats = new ArrayList<>();
     /** Tempo w BPM, 0 = takie, jakie ma wybrany bit. */
@@ -22,6 +24,32 @@ public class Rules {
     /** Ollama na komputerze hosta: ocenia sens i punchline, gdy działa. Pusty model = pierwszy zainstalowany. */
     public String ollamaUrl = "http://localhost:11434";
     public String ollamaModel = "";
+
+    /** Surowość oceny: 0 łagodna, 1 normalna, 2 surowa. */
+    public int strict = 1;
+    /** Język rapu całego serwera: rozpoznawanie, ocena i słowa do nawinięcia. */
+    public String lang = "pl";
+    /** Globalne udostępnianie nawijek: nagrania i teksty każdego trafiają do historii innych. Wyłączone = każdy decyduje sam. */
+    public boolean shareAll = true;
+    /** Tryb prosty: same bloki i luźne bitwy, wszystko poniżej wyłączone. */
+    public boolean simple = false;
+    public boolean gates = true, bosses = true, mobs = true, creeper = true, meetups = true, chests = true, stakes = true, notes = true, ranks = true, tree = true;
+    /** Głos w grze. Bez tego słychać tylko bity. */
+    public boolean voice = true;
+    /** Z ilu bloków słychać i widać cudze bitwy oraz rozmowy. */
+    public int range = 48;
+    public int bossNeed = 50, mobNeed = 50, mobChance = 3, meetupMinutes = 35, arriveMinutes = 5;
+
+    public boolean gates() { return gates && !simple; }
+    public boolean bosses() { return bosses && !simple; }
+    public boolean mobs() { return mobs && !simple; }
+    public boolean creeper() { return creeper && !simple; }
+    public boolean meetups() { return meetups && !simple; }
+    public boolean chests() { return chests && !simple; }
+    public boolean stakes() { return stakes && !simple; }
+    public boolean notes() { return notes && !simple; }
+    public boolean ranks() { return ranks && !simple; }
+    public boolean tree() { return tree && ranks && !simple; }
 
     /** Gotowe zestawy: 0 łatwy, 1 normalny, 2 hardkor. Reszty zasad nie rusza. */
     public void preset(int p) {
@@ -46,6 +74,15 @@ public class Rules {
         rounds = Math.clamp(rounds, 1, 4);
         contestSeconds = Math.clamp(contestSeconds, 5, 60);
         thinkSeconds = Math.clamp(thinkSeconds, 3, 60);
+        soloCooldown = Math.clamp(soloCooldown, 0, 200);
+        strict = Math.clamp(strict, 0, 2);
+        if (!"en".equals(lang)) lang = "pl";
+        range = Math.clamp(range, 16, 256);
+        bossNeed = Math.clamp(bossNeed, 10, 90);
+        mobNeed = Math.clamp(mobNeed, 10, 90);
+        mobChance = Math.clamp(mobChance, 0, 100);
+        meetupMinutes = Math.clamp(meetupMinutes, 5, 120);
+        arriveMinutes = Math.clamp(arriveMinutes, 1, 15);
         if (ollamaUrl == null) ollamaUrl = d.ollamaUrl;
         if (ollamaModel == null) ollamaModel = "";
     }

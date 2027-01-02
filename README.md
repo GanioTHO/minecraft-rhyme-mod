@@ -43,45 +43,75 @@ Wrzuć do folderu `mods` plik `minecraft-rhyme-mod-….jar` i [Fabric API](https
 
 ## Jak grać
 
-1. Wejdź do świata. Za pierwszym razem mod pobiera model głosu (190 MB), postęp widać w rogu ekranu. Potem działa lokalnie.
-2. Wciśnij **K** → *Ustawienia → Moje*, wybierz z listy mikrofon i język rapowania, kliknij „Test mikrofonu”. Załóż słuchawki, żeby bit nie wpadał do mikrofonu.
+1. Wejdź do świata. Za pierwszym razem mod pobiera model głosu (190 MB), postęp widać w rogu ekranu. Potem działa lokalnie. Przy pierwszym wejściu na serwer zobaczysz też informację, że bitwy są nagrywane.
+2. Wciśnij **K** → *Ustawienia → Moje*, wybierz mikrofon i kliknij „Test mikrofonu”. Załóż słuchawki, żeby bit nie wpadał do mikrofonu.
 3. Spójrz na zablokowany blok (kłódka przy celowniku pokazuje próg) i wciśnij **R**. Wymyśl 4 wersy, a po odliczaniu 4-3-2-1 nawijaj: jeden wers na jeden takt. W tekście musi paść nazwa bloku, może być odmieniona.
-4. Po ocenie wyskakuje wynik. Przebijesz próg (albo rywali), to możesz kopać ten typ bloku.
+4. Przebijesz próg (albo rywali), to możesz kopać ten typ bloku.
 
-**Z ekipą:** każdy ma moda. Ktoś otwiera świat dla sieci LAN, a reszta dołącza, albo stawiacie serwer Fabric 26.4.1 z modem i Fabric API w `mods`. Gdy ktoś zaczyna nawijać, **R** wchodzi do jego bitwy.
+**Z ekipą:** każdy ma moda. Ktoś otwiera świat dla sieci LAN, a reszta dołącza, albo stawiacie serwer Fabric 26.4.1 z modem i Fabric API w `mods`. Gdy ktoś zaczyna nawijać, **R** wchodzi do jego bitwy. Kilka bitew może trwać naraz, widać i słychać tę najbliższą.
 
-| Sterowanie | |
+| Klawisz | |
 |---|---|
-| **R** | nawijaj o blok, na który patrzysz, wejdź do trwającej bitwy, przyjmij rewanż albo poproś o niego zaraz po przegranej |
-| **K** | menu: Bloki, Bitwy, Profil, Ustawienia |
-| `/rymuj oak` (`/rap oak`) | nawijaj o konkretny typ bloku |
-| `/kontestuj` (`/contest`) | wejdź do trwającej bitwy |
-| `/rewanz` (`/rematch`) | rewanż |
-| `/wynik 0…9` (`/verdict`) | zmiana wyniku: numer zwycięzcy, 0 = nikt |
-| `/rymtest …` (`/raptest`) | narzędzia hosta i opa do testów: `odblokuj`, `zablokuj`, `cooldown`, `bitwa`, `wygrywa`, `przerwij` |
+| **R** | nawijaj o to, na co patrzysz (blok, portal, skrzynka), dołącz do bitwy, przyjmij wyzwanie albo poproś o rewanż zaraz po przegranej |
+| **Shift + R** | zdejmij hasło ze swojej skrzynki albo rzuć creeperem z głowy |
+| **K** | menu: Bloki, Bitwy, Drzewko, Profil, Ustawienia |
+| **V** | wycisz mikrofon w rozmowie (albo mów, gdy wybierzesz „na klawisz”) |
+| **J** | następny split zegara speedrun |
+
+Mod nie dodaje żadnych komend, wszystko jest w menu **K**.
 
 ## Zasady
 
 - Do bitwy może wejść dowolna liczba osób. Gdy dołączą wszyscy, którzy mogą, zaczyna się od razu. Każdy nawija po kolei swoje czwórki (domyślnie 2), liczy się średnia. Najlepszy bierze typ bloku, reszta ma cooldown (1–5 min zależnie od trudności).
+- **Solo** grasz przeciw blokowi: jego wynik to próg. Nieudana próba daje połowę zwykłego cooldownu i obniża próg o 10%.
 - Kto nie nawinie nazwy bloku, nie może wygrać. Host może też włączyć słowo podawane przez moda: brak kosztuje 20 punktów.
 - **Rewanż:** po przegranej możesz raz wyzwać zwycięzcę. Jeśli obroni, ma z tego bloku podwójny drop (tylko z bloków postawionych przez świat), a Ty podwójny cooldown. Jeśli wygrasz, też masz blok, a on nic nie traci.
-- Każdy typ można z kimś skontestować raz. Potem gra się o niego solo i trzeba przebić próg. Każda nieudana próba solo obniża próg o 10%.
-- **Zły wynik?** Host zmienia go w menu *Bitwy*. Gracze mogą to zrobić bez hosta, gdy zgodzą się wszyscy z bitwy.
-- Zablokowane typy: dąb, brzoza, świerk, ziemia, piasek (łatwe), kamień, węgiel, żelazo (średnie), złoto, redstone (trudne), diament (hardkor). Lista jest w `BlockTypes.java`. W kreatywnym nic nie jest blokowane.
-- *Ustawienia → Moje* zmienia każdy u siebie. *Ustawienia → Serwer* (progi, cooldowny, czwórki, czasy, tempo, bity, słowa) zmienia host albo op, działa od razu.
-- Bity powstają w kodzie moda, bez sampli. Domyślnie losuje się z dziesięciu, host może wybrać jeden albo własną pulę. Wszyscy słyszą ten sam.
+- Każdy typ można z kimś skontestować raz. Potem gra się o niego solo.
+- **Zły wynik?** Zmiana w menu *Bitwy* wchodzi, gdy zgodzą się wszyscy z bitwy, a przy solo wszyscy na serwerze.
+- Zablokowane typy: dąb, brzoza, świerk, ziemia, piasek (łatwe), kamień, węgiel, żelazo (średnie), złoto, redstone, Nether (trudne), diament, End (hardkor). W kreatywnym nic nie jest blokowane.
+
+## Co jeszcze jest w świecie
+
+Każdą z tych rzeczy host wyłącza osobno w *Ustawienia → Tryby*, a „Tryb prosty” zostawia same bitwy o bloki.
+
+- **Respect i tytuły:** wygrane z ludźmi dają najwięcej, moby mniej, bloki trochę i tylko raz. Słaba zwrotka nie daje nic, a przegrana nic nie zabiera. Najlepsza trójka ma kolor nicku, znacznik TOP i większy drop.
+- **Drzewko:** lepsze craftingi odblokowujesz za Respect. Kilka pól wypada tylko z ustawek. Listę zmienisz w `config/rymcraft-drzewko.json`.
+- **Nether i End:** portal działa dopiero po wygranej walce o wymiar.
+- **Bossy** (warden, wither, strażnik głębin, smok): broń nie działa. **R** w pobliżu zaczyna walkę całej ekipy na zmianę. Dobra czwórka rani bossa, słaba go leczy.
+- **Moby** czasem zamiast atakować wyzywają na rymy i same nawijają pierwsze. Wygrana daje głowę i kilka razy większy drop, przegrana kończy się dalszym atakiem. Pokonanego creepera możesz założyć na głowę i rzucić prawym przyciskiem.
+- **Ustawki:** co jakiś czas między graczami wyrasta scena, strzałka na ekranie prowadzi na miejsce. Coś dostaje każdy, kto przyjdzie, a lepsza połowa wybiera crafting z drzewka.
+- **Kartka z rymami** (z ustawek i mobów): prawy klik w bitwie pokazuje 3 rymy i 2 asonanse.
+- **Skrzynka na hasło:** **R** na swojej skrzynce. Twój wynik staje się progiem, który inni muszą przebić, żeby ją otworzyć.
+- **Bitwy o stawkę:** serce albo przedmiot z ręki, *Bitwy → Wyzwanie*. Druga strona musi się zgodzić. Serca liczą się najwyżej do 3 w górę i 3 w dół.
+- **Speedrun:** wspólny zegar z własnymi splitami, *Ustawienia → Speedrun*.
+
+## Głos w grze
+
+Nawijki słychać na żywo, a bit u każdego słuchacza rusza tak, żeby głos wszedł dokładnie w swoje miejsce. W *Ustawienia → Moje* możesz dodać zwykłą rozmowę z bliska albo wszystko wyłączyć. Jeśli gadacie na Discordzie, zostaw „tylko nawijki” i na czas bitwy wyciszcie Discorda, inaczej usłyszycie się podwójnie.
+
+## Ustawienia
+
+*Moje* zmienia każdy u siebie: mikrofon, język menu, jasny lub ciemny wygląd, animacje, głośności, tryb nagrywania filmu (okno 16:9 albo pionowe i większe panele). *Serwer*, *Tryby* i *Testy* zmienia host, op albo gracz wskazany przez hosta jako admin moda. Tam są progi, cooldowny, czwórki, tempo, bity, język rapu i surowość oceny.
+
+Bity powstają w kodzie moda, bez sampli. Domyślnie losuje się z dziesięciu, host może wybrać jeden albo własną pulę.
 
 ## Nagrania
 
-Każda bitwa zapisuje się w folderze gry w `rymcraft-nawijki`: dźwięk każdej czwórki i `wynik.txt` z tekstem i punktami. W menu *Bitwy* można odsłuchać ostatnią bitwę i zagłosować na najlepsze wersy rywali.
+Mod nagrywa tylko nawijki w bitwie (widać wtedy napis NAGRYWAM), nigdy zwykłej rozmowy.
 
-Żeby inni mogli Cię odsłuchać, Twoje nagranie z bitwy trafia przez serwer gry do pozostałych graczy. Oba zachowania wyłączysz w *Ustawienia → Moje*. Nic nie jest wysyłane poza serwer, na którym grasz.
+- **Historia:** serwer zapisuje każdą bitwę w folderze świata, w `rymcraft-bitwy`. W *Bitwy → Historia* widzisz wszystkie od swojego pierwszego wejścia na serwer, także te, na których Cię nie było.
+- **Udostępnianie:** domyślnie nawijki wszystkich trafiają do wspólnej historii. Gdy host wyłączy „Globalne udostępnianie nawijek”, każdy decyduje o swoich.
+- **U Ciebie:** swoje bitwy masz też w folderze gry w `rymcraft-nawijki`, razem z tekstem i punktami. Wyłączysz to w *Ustawienia → Moje*.
+
+Nic nie jest wysyłane poza serwer, na którym grasz.
 
 ## Ocena
 
-Rymy 35, flow 25, sens 20, punchline 20. Rymy liczone są po brzmieniu, flow po tym, jak sylaby siedzą w bicie.
+Rymy 65, flow 35. Rymy liczone są po brzmieniu w całej zwrotce, także wielosylabowe i w środku wersu, a flow po tym, jak sylaby siedzą w bicie. Bez rymów wynik nie przekroczy 25. Host wybiera ocenę łagodną, normalną albo surową.
 
-Sens i punchline naprawdę ocenia dopiero darmowy lokalny model: jeśli na komputerze hosta działa [Ollama](https://ollama.com) z dowolnym modelem, mod użyje jej sam. Bez niej punchline się nie liczy, a „sens” sprawdza tylko, czy tekst jest na temat i się nie powtarza.
+W *Bitwy → A/B* słuchasz dwóch zwrotek i wybierasz lepszą, a pod wynikiem możesz wpisać, co nie gra. Jedno i drugie zapisuje się na serwerze (`porownania.jsonl`, `opinie.jsonl` w `rymcraft-bitwy`) i służy do strojenia oceny.
+
+Sens i punchline ocenia tylko darmowy lokalny model: jeśli na komputerze hosta działa [Ollama](https://ollama.com), mod użyje jej sam, a wagi zmienią się na rymy 35, flow 25, sens 20, punchline 20. Bez niej te dwie rzeczy się nie liczą.
 
 ## Budowanie
 

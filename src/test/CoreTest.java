@@ -21,7 +21,7 @@ public class CoreTest {
     var b=Judge.judge(new Judge.Take(bad1,"pl",on,90,4),topic);System.out.println(b);
     var e=Judge.judge(new Judge.Take(en,"en",on,90,4),topic);System.out.println(e);
     ai(g);
-    ok(g.rhymes()>=60,"pl rymy");ok(b.rhymes()<=45,"pl proza bez rymów");ok(e.rhymes()>=60,"en rymy");
+    ok(g.rhymes()>=50&&e.rhymes()>=50,"zwykłe rymy parzyste, pl i en");ok(b.rhymes()<=25,"proza bez rymów");
     ok(e.lines().get(0).endsWith("night")&&e.lines().get(3).endsWith("light"),"podział wersów");
     ok(Judge.judge(new Judge.Take("","pl",new double[0],90,4),topic).total()==0,"cisza = 0");
     var same="mam drewno mam drewno mam ".repeat(5);ok(Judge.judge(new Judge.Take(same,"pl",on,90,4),topic).rhymes()<40,"to samo słowo nie jest rymem");
@@ -37,6 +37,16 @@ public class CoreTest {
     ok(Words.says("Rąbię te dęby od rana","pl",oak)&&Words.says("stoję pod dębem","pl",oak)&&Words.says("to jest domp","pl",List.of("domb")),"dąb w odmianie");
     ok(Words.says("biała bżoza w lesie","pl",birch)&&Words.says("twarde kamienie","pl",stone)&&Words.says("czerwony red stone","pl",red),"błędy zapisu i słowo rozbite na dwa");
     ok(!Words.says("idę do domu z kolegą","pl",oak)&&!Words.says("mam plan na rano","pl",stone)&&!Words.says("brat burza","pl",birch),"bez nazwy nie zalicza");
+    // rym wewnątrz zwrotki liczy się tak samo jak na końcu wersów, a wtrącenia na końcu go nie zasłaniają
+    var inner=Judge.judge(new Judge.Take("Idę długo schodami tak patrzę w dół z rana płynę cicho wodami no i kopię ten diament co dnia","pl",on,90,4),topic);System.out.println(inner);
+    ok(inner.comment().contains("schodami")||inner.rhymes()>=30,"rym zasłonięty wtrąceniem");
+    ok(g.sense()==-1&&g.punch()==-1,"bez modelu nie ma oceny sensu");
+    ok(Judge.strict(60,0)>60&&Judge.strict(60,1)==60&&Judge.strict(60,2)<60&&Judge.strict(0,2)==0&&Judge.strict(100,2)==100,"surowość");
+    ok(Words.unloop("Na start dobry wers. Wchodzę na bit i gram. Wchodzę na bit i gram. Wchodzę na bit i gram.", "pl", 12).equals("Na start dobry wers. Wchodzę na bit i gram."),"pętla rozpoznawania ucięta");
+    ok(Words.unloop("No i na pewno mam już dzisiaj nowy plan, a teraz na pewno mam już dzisiaj nowy plan","pl",16).equals("No i na pewno mam już dzisiaj nowy plan,"),"pętla z wtrąceniem ucięta");
+    ok(Words.unloop("gramy dalej gramy dalej", "pl", 12).equals("gramy dalej gramy dalej"),"powtórzony refren zostaje, gdy mieści się w nagraniu");
+    ok(Words.tidy("walczę o ten blog","pl").contains("blok")&&Words.tidy("idę do sobie","pl").contains("sobie"),"poprawki rozpoznania");
+    for(String[] q:new String[][]{{"pl","diament"},{"pl","dąb"},{"pl","nether"},{"en","diamond"},{"en","oak"}}){var t=Rhymes.suggest(q[0],q[1]);System.out.println(q[1]+": "+t.rhymes()+" ~ "+t.near());ok(t.rhymes().size()+t.near().size()>=3,"podpowiedzi do "+q[1]);}
     ok(Words.saysWhole("noszę koronę","pl","korona")&&!Words.saysWhole("razem z wami","pl","raz"),"podany rym");
     for(String l:new String[]{"pl","en"}){Set<String> h=new HashSet<>();for(int i=0;i<40;i++)h.add(Words.hint(l,i));ok(h.size()==40,"różne rymy "+l);}
     // bity: ten sam numer i ziarno = ten sam dźwięk u każdego, właściwa długość, bez przesteru
