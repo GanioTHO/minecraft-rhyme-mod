@@ -27,6 +27,11 @@ public final class Placed {
         c.setAttached(SET, v); // samo dodanie do zbioru nie oznaczyłoby chunka do zapisu
     }
 
+    static boolean has(ServerLevel l, BlockPos p) {
+        Set<Integer> v = l.getChunkAt(p).getAttachedOrElse(SET, null);
+        return v != null && v.contains(key(p));
+    }
+
     /** Zapomina blok i mówi, czy był postawiony ręcznie. */
     static boolean remove(ServerLevel l, BlockPos p) {
         LevelChunk c = l.getChunkAt(p);

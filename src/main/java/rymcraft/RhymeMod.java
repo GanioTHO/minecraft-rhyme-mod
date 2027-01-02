@@ -9,9 +9,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.*;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import java.util.function.Predicate;
 import org.slf4j.*;
 
@@ -60,15 +61,16 @@ public class RhymeMod implements ModInitializer {
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> { if (game != null) game.left(h.player); });
 
         AttackBlockCallback.EVENT.register((p, level, hand, pos, dir) -> {
-            if (p instanceof ServerPlayer sp && game != null && (!game.mayBreak(sp, level.getBlockState(pos), true) || !game.chests.may(sp, pos, true))) return InteractionResult.FAIL;
+            if (p instanceof ServerPlayer sp && game != null && (!game.meetups.may(sp, pos) || !game.mayBreak(sp, level.getBlockState(pos), true) || !game.chests.may(sp, pos, true))) return InteractionResult.FAIL;
             return InteractionResult.PASS;
         });
-        PlayerBlockBreakEvents.BEFORE.register((level, p, pos, state, be) -> !(p instanceof ServerPlayer sp) || game == null || game.mayBreak(sp, state, false) && game.chests.may(sp, pos, true));
+        PlayerBlockBreakEvents.BEFORE.register((level, p, pos, state, be) -> !(p instanceof ServerPlayer sp) || game == null || game.meetups.may(sp, pos) && game.mayBreak(sp, state, false) && game.chests.may(sp, pos, true));
         PlayerBlockBreakEvents.AFTER.register((level, p, pos, state, be) -> { if (p instanceof ServerPlayer sp && game != null && level instanceof ServerLevel l) game.broken(sp, l, pos, state, be); });
 
-        ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, src, v) -> game == null || (e instanceof Player ? game.bosses.mayHurt(e, src) : game.mobs.mayHurt(e, src)));
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, src, v) -> game == null || (e instanceof Player w ? game.meetups.mayHurt(w, src) && game.bosses.mayHurt(e, src) : game.mobs.mayHurt(e, src)));
+        ServerLivingEntityEvents.ALLOW_DEATH.register((e, src, v) -> game == null || !(e instanceof ServerPlayer p) || game.bosses.mayDie(p));
         ServerPlayerEvents.AFTER_RESPAWN.register((old, p, alive) -> { if (game != null) game.stakes.hearts(p); });
-        ServerEntityEvents.ENTITY_LOAD.register((e, l) -> { if (game != null) game.mobs.loaded(e); });
+        ServerEntityEvents.ENTITY_LOAD.register((e, l) -> { if (game != null) { game.mobs.loaded(e); game.bosses.loaded(e); } });
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((p, from, to) -> {
             if (game != null) game.run.event(to.dimension() == Level.NETHER ? "dim:nether" : to.dimension() == Level.END ? "dim:end" : "", Game.name(p));
         });
@@ -77,9 +79,16 @@ public class RhymeMod implements ModInitializer {
             if (!(p instanceof ServerPlayer sp)) return creeper ? InteractionResult.SUCCESS : InteractionResult.PASS; // głowy nie stawiamy
             if (game == null) return InteractionResult.PASS;
             if (creeper) return use(sp, p.getItemInHand(hand));
-            return game.chests.may(sp, hit.getBlockPos(), false) ? InteractionResult.PASS : InteractionResult.FAIL;
+            if (!game.meetups.may(sp, hit.getBlockPos()) || !game.meetups.may(sp, hit.getBlockPos().relative(hit.getDirection()))) { sp.inventoryMenu.sendAllDataToRemote(); return InteractionResult.FAIL; }
+            if (!game.chests.may(sp, hit.getBlockPos(), false)) return InteractionResult.FAIL;
+            game.chests.opened(sp, hit.getBlockPos());
+            return InteractionResult.PASS;
         });
         UseItemCallback.EVENT.register((p, l, hand) -> {
+            if (p instanceof ServerPlayer sp && game != null && p.getItemInHand(hand).getItem() instanceof BucketItem && p.pick(6, 1, false) instanceof BlockHitResult h && (!game.meetups.may(sp, h.getBlockPos()) || !game.meetups.may(sp, h.getBlockPos().relative(h.getDirection())))) {
+                sp.inventoryMenu.sendAllDataToRemote();
+                return InteractionResult.FAIL;
+            }
             if (Items.kind(p.getItemInHand(hand)).isEmpty()) return InteractionResult.PASS;
             return p instanceof ServerPlayer sp && game != null ? use(sp, p.getItemInHand(hand)) : InteractionResult.SUCCESS;
         });

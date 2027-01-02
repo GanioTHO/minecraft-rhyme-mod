@@ -12,6 +12,7 @@ public class CoreTest {
     ok(s.sense()==80&&s.punch()==100&&s.comment().equals("Mocne!")&&got[0].contains("m1"),"ocena lokalnego modelu");
     ok(LocalAi.refine(g,"Oak","pl","http://127.0.0.1:1","").equals(g),"bez Ollamy wynik bez zmian");}
   public static void main(String[] x)throws Exception{
+    ok(SoundTest.run(),"nagrania w pełnym paśmie");
     String good="Siedzę pod drzewem i rąbię to drewno wchodzę na bit i wygrywam na pewno siekiera w dłoni a w głowie mam plan każdy dąb pada kiedy wchodzę tu sam";
     String bad1="Dzisiaj rano poszedłem do sklepu po bułki potem spotkałem kolegę i rozmawialiśmy długo o pogodzie w Krakowie a wieczorem oglądałem telewizor";
     String en="I'm chopping this oak every day and night my axe is so sharp and it's shining bright you wanna take logs but you lost the fight go back to your cave and turn off the light";

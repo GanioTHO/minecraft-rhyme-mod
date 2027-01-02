@@ -32,6 +32,8 @@ public final class Settings {
     public boolean anim = true;
     /** Ile sekund podsumowanie zostaje na ekranie po ogłoszeniu wyniku. */
     public int resultSeconds = 5;
+    /** Pokazuj bitwy, w których nie bierzesz udziału: panel, czat i dźwięk. */
+    public boolean others = true;
     /** Ranking na ekranie. */
     public boolean board = true;
     /** Tryb nagrywania: 0 wyłączony, 1 poziomo 16:9, 2 pionowo 9:16. */

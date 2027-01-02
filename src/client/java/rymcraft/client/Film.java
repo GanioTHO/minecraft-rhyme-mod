@@ -3,14 +3,19 @@ package rymcraft.client;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 
-/** Tryb nagrywania: okno gry w proporcjach filmu (także na ultrawide), większe panele bitwy i bez zbędnych dodatków na ekranie. */
+/** Tryb nagrywania: okno gry w proporcjach filmu (także na ultrawide), panele dopasowane do kadru i bez zbędnych dodatków na ekranie. */
 final class Film {
     private static int oldW, oldH;
     private static boolean oldFull, on;
 
     static boolean on() { return on; }
-    /** O ile większe są panele bitwy. */
-    static float zoom() { return !on ? 1 : RhymeClient.settings.film == 2 ? 1.1f : 1.3f; }
+    /** Powiększenie paneli moda: w filmie zajmują stałą część kadru, niezależnie od skali interfejsu. Wychodzi zawsze całkowita liczba pikseli na piksel czcionki, żeby napisy były ostre. */
+    static float zoom() {
+        if (!on) return 1;
+        Window w = Minecraft.getInstance().getWindow();
+        double want = w.getWidth() * (RhymeClient.settings.film == 2 ? 0.78 : 0.36) / 236; // 236 = szerokość panelu bitwy
+        return (float) (Math.max(1, Math.round(want)) / (double) w.getGuiScale());
+    }
 
     static void set(int mode) {
         Minecraft mc = Minecraft.getInstance();

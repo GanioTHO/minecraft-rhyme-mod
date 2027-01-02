@@ -34,6 +34,8 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// lokalne rozpoznawanie głosu (whisper.cpp), wkładane do jara moda
 	implementation include("io.github.givimad:whisper-jni:1.7.1")
+	// Opus w czystej Javie: nagrania i głos na żywo w pełnym paśmie
+	implementation include("io.github.jaredmdobson:concentus:1.0.2")
 }
 
 processResources {

@@ -44,7 +44,25 @@ public class BarsTest {
         return o.stream().mapToDouble(Double::doubleValue).toArray();
     }
 
-    public static void main(String[] a) {
+    static final Map<String, String> SAID = Map.ofEntries(Map.entry("oak", "dąb dęb oak"), Map.entry("birch", "brzoz brzóz birch"), Map.entry("spruce", "świerk spruce"), Map.entry("dirt", "ziem dirt"), Map.entry("sand", "pias sand"), Map.entry("stone", "kamie stone"), Map.entry("coal", "węgiel węgl coal"), Map.entry("iron", "żelaz iron"), Map.entry("gold", "złot gold"), Map.entry("redstone", "redston"), Map.entry("diamond", "diament diamond"), Map.entry("nether", "nether"), Map.entry("end", "end$"),
+        Map.entry("zombie", "zomb"), Map.entry("skeleton", "szkiel skelet"), Map.entry("creeper", "creeper"), Map.entry("enderman", "ender"), Map.entry("chest", "skrzyn chest"));
+
+    /** Pisanki mają być dużo warte: każda gotowa zwrotka musi zawierać nazwę tematu i dobrze punktować. */
+    static void sheets() throws Exception {
+        int bad = 0;
+        for (String l : java.nio.file.Files.readAllLines(java.nio.file.Path.of("src/main/resources/pisanki.txt"))) {
+            if (l.startsWith("#") || l.isBlank()) continue;
+            String[] f = l.split("\\|");
+            Bar b = new Bar(f[0] + " " + f[1], f[1], "", "", f[2].split("/"));
+            Judge.Score s = Judge.judge(new Judge.Take(String.join(" ", b.lines), b.lang, onsets(b, 90), 90, 4), List.of(SAID.getOrDefault(f[0], f[0]).split(" ")));
+            boolean said = !SAID.containsKey(f[0]) || Words.says(String.join(" ", b.lines), b.lang, List.of(SAID.get(f[0]).split(" "))), ok = b.lines.length == 4 && said && total(s, 80) >= switch (f[0]) { case "diamond", "end" -> 78; case "gold", "redstone", "nether" -> 76; default -> 70; };
+            if (!ok) { bad++; System.out.println("SŁABA PISANKA " + b.id + ": rymy " + s.rhymes() + ", razem " + total(s, 80) + (said ? "" : ", brak nazwy") + " | " + s.comment() + " | " + f[2]); }
+        }
+        System.out.println(bad == 0 ? "Pisanki: wszystkie mocne" : "Pisanki do poprawy: " + bad);
+    }
+
+    public static void main(String[] a) throws Exception {
+        if (a.length == 0) sheets();
         if (a.length > 0) { // tabela do wklejenia
             System.out.println("| zwrotka | rymy | wynik |\n|---|---|---|");
             for (Bar b : BARS) {

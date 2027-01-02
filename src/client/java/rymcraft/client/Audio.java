@@ -5,6 +5,7 @@ import java.util.*;
 
 /** Mikrofon i bit przez javax.sound (działa na Macu, Windowsie i Linuksie bez dodatkowych bibliotek). */
 public final class Audio {
+    /** Dźwięk dla rozpoznawania mowy. Mikrofon i nagrania mają Opus.RATE. */
     public static final int RATE = 16000;
     /** Bieżący poziom mikrofonu 0..1 do paska na ekranie. */
     public static volatile float level;
@@ -23,7 +24,7 @@ public final class Audio {
 
     static TargetDataLine open(String mic) throws LineUnavailableException {
         Exception last = null;
-        for (int rate : new int[]{16000, 48000, 44100}) for (int ch : new int[]{1, 2}) {
+        for (int rate : new int[]{48000, 44100, 16000}) for (int ch : new int[]{1, 2}) {
             AudioFormat f = new AudioFormat(rate, 16, ch, true, false);
             try {
                 TargetDataLine l = null;
@@ -41,10 +42,13 @@ public final class Audio {
 
     public interface Live { void frame(int at, float[] f); }
 
-    /** Nagrywa przez podany czas. started jest wołane, gdy mikrofon już działa, i zwraca, po ilu sekundach słychać bit: o tyle przesuwa się początek nagrania. */
+    /** Nagranie dla Whispera i wykrywania sylab. */
+    static float[] speech(float[] a) { return Resample.to(a, Opus.RATE, RATE); }
+
+    /** Nagrywa przez podany czas (48 kHz). started jest wołane, gdy mikrofon już działa, i zwraca, po ilu sekundach słychać bit: o tyle przesuwa się początek nagrania. */
     public static float[] record(String mic, double seconds, java.util.function.DoubleSupplier started, Live live) throws LineUnavailableException {
-        int total = (int) (seconds * RATE);
-        float[] all = new float[total + RATE]; // zapas na opóźnienie wyjścia
+        int total = (int) (seconds * Opus.RATE);
+        float[] all = new float[total + Opus.RATE]; // zapas na opóźnienie wyjścia
         int[] n = {0, 0};
         boolean[] go = {false};
         var first = new java.util.concurrent.CountDownLatch(1);
@@ -65,7 +69,7 @@ public final class Audio {
             if (!first.await(4, java.util.concurrent.TimeUnit.SECONDS)) throw new LineUnavailableException("Mikrofon nic nie wysyła");
             synchronized (n) {
                 Mic.restart();
-                n[1] = Math.min(RATE / 2, (int) (started.getAsDouble() * RATE));
+                n[1] = Math.min(Opus.RATE / 2, (int) (started.getAsDouble() * Opus.RATE));
                 go[0] = true;
             }
             long until = System.nanoTime() + (long) ((seconds + 3) * 1e9);

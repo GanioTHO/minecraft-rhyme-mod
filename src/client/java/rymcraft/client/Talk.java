@@ -25,7 +25,9 @@ final class Talk {
 
     // ---- wysyłanie ----
 
-    private static int seq, quiet = 99;
+    private static int seq, quiet = 99, verse = -1;
+    private static final Opus.Enc talk = new Opus.Enc(40_000);
+    private static Opus.Enc rap;
     private static final Mic.Tap chat = f -> {
         if (rapping || !can() || settings.voice != ALWAYS) return;
         float peak = 0;
@@ -34,7 +36,7 @@ final class Talk {
         quiet = settings.pushToTalk || peak > settings.gate / 1000f ? 0 : quiet + 1;
         if (quiet > 20) return; // 0,4 s ciszy kończy wypowiedź
         spoke = System.nanoTime();
-        ClientPlayNetworking.send(new Voice(NOBODY, 0, seq++, Ulaw.encode(f, 1)));
+        ClientPlayNetworking.send(new Voice(NOBODY, 0, seq++, talk.frame(f, 0, 1)));
     };
 
     /** Włącza albo puszcza mikrofon zależnie od ustawień; wołane co pół sekundy i po zmianie ustawień. */
@@ -50,17 +52,21 @@ final class Talk {
 
     static void rap(boolean on) { rapping = on; }
     /** Ramka nawijki; at = próbka od startu bitu, tak jak słyszał go nawijający. */
-    static void verse(int battle, int at, float[] f) { if (at >= 0 && can()) ClientPlayNetworking.send(new Voice(NOBODY, battle, at, Ulaw.encode(f, 1.5f))); }
+    static void verse(int battle, int at, float[] f) {
+        if (at < 0 || !can()) return;
+        if (rap == null || at < verse) rap = new Opus.Enc(64_000); // nowa czwórka, nowy strumień
+        verse = at;
+        ClientPlayNetworking.send(new Voice(NOBODY, battle, at - rap.late, rap.frame(f, 0, 1.3f)));
+    }
 
     // ---- odbieranie ----
 
     static void receive(Voice v) {
         if (settings.voice == OFF) return;
-        float[] f = Ulaw.decode(v.audio());
         Live l = live;
-        if (v.battle() != 0) { if (l != null && l.no == v.battle()) l.put(v.at(), f); return; }
+        if (v.battle() != 0) { if (l != null && l.no == v.battle()) l.put(v.at(), v.audio()); return; }
         if (settings.voice != ALWAYS) return;
-        speakers.computeIfAbsent(v.who(), Speaker::new).put(f);
+        speakers.computeIfAbsent(v.who(), Speaker::new).put(v.audio());
     }
 
     /** Kto teraz mówi, do ikonek na ekranie. */
@@ -88,15 +94,17 @@ final class Talk {
     private static final class Speaker implements Mixer.Source {
         final UUID who;
         private final ArrayDeque<float[]> q = new ArrayDeque<>();
+        private final Opus.Dec dec = new Opus.Dec();
         private float[] cur;
+        private int k;
         private double at;
-        private float prev;
+        private float a, b, c, d;
         private boolean playing;
         volatile long last;
         Speaker(UUID who) { this.who = who; }
-        synchronized void put(float[] f) {
+        synchronized void put(byte[] f) {
             last = System.nanoTime();
-            q.add(f);
+            q.add(dec.frame(f));
             while (q.size() > 12) q.poll(); // zaległości nadganiamy, zamiast mówić z opóźnieniem
             if (!Mixer.has(this)) Mixer.play(this);
         }
@@ -105,16 +113,18 @@ final class Talk {
             float[] g = place(who);
             float v = settings.voiceVolume;
             for (int i = 0; i < n; i++) {
-                if (cur == null || at >= cur.length) {
-                    if (cur != null) { prev = cur[cur.length - 1]; at -= cur.length; }
-                    cur = q.poll();
-                    if (cur == null) { playing = false; at = 0; prev = 0; return true; }
+                for (; at >= 1; at--) {
+                    if (cur == null || k >= cur.length) { cur = q.poll(); k = 0; }
+                    if (cur == null) { playing = false; a = b = c = d = 0; return true; }
+                    a = b;
+                    b = c;
+                    c = d;
+                    d = cur[k++];
                 }
-                int k = (int) at;
-                float a = k == 0 ? prev : cur[k - 1], s = (float) (a + (cur[k] - a) * (at - k)) * v;
+                float s = Resample.between(a, b, c, d, (float) at) * v;
                 l[i] += s * g[0];
                 r[i] += s * g[1];
-                at += (double) Audio.RATE / Mixer.RATE;
+                at += (double) Opus.RATE / Mixer.RATE;
             }
             return true;
         }
@@ -132,18 +142,21 @@ final class Talk {
         private volatile boolean going;
         private long pos; // próbki 44,1 kHz od startu bitu, na początku ujemne
         private int late;
+        private final Opus.Dec dec = new Opus.Dec();
         Live(JsonObject o, float[] beat) {
             no = o.get("no").getAsInt();
             this.beat = beat;
-            voice = new float[(int) ((long) beat.length * Audio.RATE / Mixer.RATE) + Audio.RATE];
+            voice = new float[(int) ((long) beat.length * Opus.RATE / Mixer.RATE) + Opus.RATE];
             who = UUID.fromString(o.get("who").getAsString());
             mine = o.get("in").getAsBoolean();
         }
-        synchronized void put(int at, float[] f) {
-            if (at + f.length > voice.length) return;
-            System.arraycopy(f, 0, voice, at, f.length);
-            if (!going) go((long) ((at / (double) Audio.RATE - BUFFER) * Mixer.RATE));
-            else if (at * (double) Mixer.RATE / Audio.RATE < pos && ++late == 8) { late = 0; pos -= Mixer.RATE / 25; } // stale za późno: dokładamy 40 ms zapasu
+        synchronized void put(int at, byte[] b) {
+            float[] f = dec.frame(b);
+            int cut = Math.max(0, -at); // koder spóźnia dźwięk, więc pierwsza ramka zaczyna się przed bitem
+            if (at + f.length > voice.length || cut >= f.length) return;
+            System.arraycopy(f, cut, voice, at + cut, f.length - cut);
+            if (!going) go((long) ((at / (double) Opus.RATE - BUFFER) * Mixer.RATE));
+            else if (at * (double) Mixer.RATE / Opus.RATE < pos && ++late == 8) { late = 0; pos -= Mixer.RATE / 25; } // stale za późno: dokładamy 40 ms zapasu
         }
         private void go(long from) { pos = from; going = true; BattleHud.beatAt(-from / (double) Mixer.RATE + Mixer.lag()); }
         @Override public synchronized boolean add(float[] l, float[] r, int n) {
@@ -154,9 +167,9 @@ final class Talk {
             for (int i = 0; i < n; i++, pos++) {
                 if (pos < 0) continue;
                 if (pos >= beat.length) return false;
-                double t = pos * (double) Audio.RATE / Mixer.RATE;
+                double t = pos * (double) Opus.RATE / Mixer.RATE;
                 int k = (int) t;
-                float s = k + 1 < voice.length ? (float) (voice[k] + (voice[k + 1] - voice[k]) * (t - k)) * v : 0;
+                float s = k > 0 && k + 2 < voice.length ? Resample.between(voice[k - 1], voice[k], voice[k + 1], voice[k + 2], (float) (t - k)) * v : 0;
                 l[i] += (beat[(int) pos] * bv + s) * g[0];
                 r[i] += (beat[(int) pos] * bv + s) * g[1];
             }
@@ -167,31 +180,4 @@ final class Talk {
     static void listen(JsonObject o, float[] beat) { Audio.stop(); Live l = new Live(o, beat); live = l; Mixer.play(l); }
     static void hush() { live = null; }
     static void clear() { hush(); speakers.clear(); }
-}
-
-/** Prosta kompresja G.711 µ-law: 2 razy mniej danych, zero opóźnienia. */
-final class Ulaw {
-    private static final float[] TABLE = new float[256];
-    static {
-        for (int i = 0; i < 256; i++) {
-            int u = ~i & 255, t = ((u & 15) << 3) + 132 << (u >> 4 & 7);
-            TABLE[i] = ((u & 128) != 0 ? 132 - t : t - 132) / 32768f;
-        }
-    }
-    static byte[] encode(float[] f, float gain) {
-        byte[] r = new byte[f.length];
-        for (int i = 0; i < f.length; i++) {
-            int s = (int) (Math.clamp(f[i] * gain, -1f, 1f) * 32635), sign = s < 0 ? 128 : 0;
-            s = Math.min(32635, Math.abs(s)) + 132;
-            int e = 7;
-            for (int m = 0x4000; (s & m) == 0 && e > 0; m >>= 1) e--;
-            r[i] = (byte) ~(sign | e << 4 | s >> e + 3 & 15);
-        }
-        return r;
-    }
-    static float[] decode(byte[] b) {
-        float[] r = new float[b.length];
-        for (int i = 0; i < b.length; i++) r[i] = TABLE[b[i] & 255];
-        return r;
-    }
 }

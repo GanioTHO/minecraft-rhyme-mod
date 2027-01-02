@@ -76,8 +76,11 @@ final class Ui {
     static double ease(double x) { x = Math.clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
 
     /** Panel HUD-u: gruba ramka, twardy cień i kolorowy pasek pod górną krawędzią. */
+    /** low: najniższy brzeg paneli u góry w tej klatce, shift: to samo z poprzedniej. */
+    static int low, shift;
     static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent) {
         box(g, x, y, w, h, 2, 3, BG);
+        if (y < 20) low = Math.max(low, (int) ((y + h) * Film.zoom()));
         g.fill(x + 2, y + 2, x + w - 2, y + 4, accent);
     }
 

@@ -16,7 +16,7 @@ import rymcraft.*;
 /** Nagrania z bitew: odsłuch w menu i własna kopia gracza w rymcraft-nawijki (dźwięk, wynik.txt i wynik.json). Wspólną historię trzyma serwer. */
 final class Takes {
     static final Path DIR = FabricLoader.getInstance().getGameDir().resolve("rymcraft-nawijki");
-    private static final AudioFormat PCM = new AudioFormat(Audio.RATE, 16, 1, true, false), ULAW = new AudioFormat(AudioFormat.Encoding.ULAW, Audio.RATE, 8, 1, 1, Audio.RATE, false);
+    private static final AudioFormat PCM = new AudioFormat(Opus.RATE, 16, 1, true, false);
     /** Ostatnio słyszane czwórki, po "bitwa/czwórka". */
     private static final Map<String, byte[]> clips = Collections.synchronizedMap(new LinkedHashMap<>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, byte[]> e) { return size() > 24; }
@@ -33,7 +33,7 @@ final class Takes {
     static void mine(int no, int turn, float[] a) {
         float peak = 0.02f;
         for (float v : a) peak = Math.max(peak, Math.abs(v));
-        byte[] u = Ulaw.encode(a, 0.9f / peak);
+        byte[] u = Opus.encode(a, 0.79f / peak);
         clips.put(key(no, turn), u);
         if ((RhymeClient.rules.shareAll || RhymeClient.settings.shareTakes) && u.length <= Clip.MAX) Minecraft.getInstance().execute(() -> { if (ClientPlayNetworking.canSend(Clip.TYPE)) ClientPlayNetworking.send(new Clip(no, turn, u)); });
     }
@@ -55,23 +55,16 @@ final class Takes {
 
     private static void play(byte[] u, JsonObject b) {
         RhymeClient.POOL.execute(() -> {
-            byte[] pcm = convert(u, ULAW, PCM);
-            float[] m = Audio.beat(b.get("beat").getAsInt(), b.get("seed").getAsLong(), b.get("bpm").getAsInt(), b.get("bars").getAsInt()).clone();
-            for (int i = 0; i < m.length; i++) {
-                double p = i * (double) Audio.RATE / 44100;
-                int k = (int) p;
-                float x = at(pcm, k), y = at(pcm, k + 1);
-                m[i] = m[i] * 0.55f * RhymeClient.settings.beatVolume + (float) (x + (y - x) * (p - k)) * 0.7f;
-            }
+            float[] v = Resample.to(Opus.decode(u), Opus.RATE, Mixer.RATE), m = Audio.beat(b.get("beat").getAsInt(), b.get("seed").getAsLong(), b.get("bpm").getAsInt(), b.get("bars").getAsInt()).clone();
+            for (int i = 0; i < m.length; i++) m[i] = m[i] * 0.55f * RhymeClient.settings.beatVolume + (i < v.length ? v[i] * 0.8f : 0);
             Audio.play(m, 1);
         });
     }
 
-    private static float at(byte[] pcm, int i) { return i * 2 + 1 < pcm.length ? (short) (pcm[i * 2] & 255 | pcm[i * 2 + 1] << 8) / 32768f : 0; }
-
-    private static byte[] convert(byte[] d, AudioFormat from, AudioFormat to) {
-        try (AudioInputStream in = AudioSystem.getAudioInputStream(to, new AudioInputStream(new ByteArrayInputStream(d), from, d.length / from.getFrameSize()))) { return in.readAllBytes(); }
-        catch (IOException e) { throw new UncheckedIOException(e); }
+    private static byte[] pcm(float[] a) {
+        byte[] r = new byte[a.length * 2];
+        for (int i = 0; i < a.length; i++) { int v = (int) (Math.clamp(a[i], -1f, 1f) * 32767); r[i * 2] = (byte) v; r[i * 2 + 1] = (byte) (v >> 8); }
+        return r;
     }
 
     /** Zapis po bitwie. Gdy wynik zmieni się ręcznie, poprawia tylko plik z tekstem. */
@@ -113,7 +106,7 @@ final class Takes {
                 for (JsonElement l : k.getAsJsonArray("lines")) b.append("  ").append(l.getAsString()).append('\n');
                 byte[] u = clips.get(key(no, turn));
                 if (u == null || again) continue;
-                byte[] pcm = convert(u, ULAW, PCM);
+                byte[] pcm = pcm(Opus.decode(u));
                 try (AudioInputStream in = new AudioInputStream(new ByteArrayInputStream(pcm), PCM, pcm.length / 2)) {
                     AudioSystem.write(in, AudioFileFormat.Type.WAVE, saved.resolve(turn + 1 + " " + ascii(names.get(i)) + ".wav").toFile());
                 }

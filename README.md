@@ -74,14 +74,14 @@ Mod nie dodaje żadnych komend, wszystko jest w menu **K**.
 
 Każdą z tych rzeczy host wyłącza osobno w *Ustawienia → Tryby*, a „Tryb prosty” zostawia same bitwy o bloki.
 
-- **Respect i tytuły:** wygrane z ludźmi dają najwięcej, moby mniej, bloki trochę i tylko raz. Słaba zwrotka nie daje nic, a przegrana nic nie zabiera. Najlepsza trójka ma kolor nicku, znacznik TOP i większy drop.
+- **Respect i tytuły:** wygrane z ludźmi dają najwięcej, bossy jeszcze więcej, moby mniej, bloki trochę i tylko raz. Kto zrobi coś pierwszy na serwerze, dostaje więcej (domyślnie x2). Słaba zwrotka nie daje nic, a przegrana nic nie zabiera. Najlepsza trójka ma kolor nicku, znacznik TOP i większy drop. Tytuły widać też na liście graczy (Tab).
 - **Drzewko:** lepsze craftingi odblokowujesz za Respect. Kilka pól wypada tylko z ustawek. Listę zmienisz w `config/rymcraft-drzewko.json`.
 - **Nether i End:** portal działa dopiero po wygranej walce o wymiar.
-- **Bossy** (warden, wither, strażnik głębin, smok): broń nie działa. **R** w pobliżu zaczyna walkę całej ekipy na zmianę. Dobra czwórka rani bossa, słaba go leczy.
+- **Bossy** (warden, wither, strażnik głębin, smok): broń nie działa. **R** w pobliżu przenosi ekipę na osobną arenę. Nawijacie na zmianę i unikacie ataków, a boss odpowiada swoimi wersami. Dobra czwórka go rani, słaba leczy. Za kolejne wygrane jest 50, 40, 30, a potem 20 Respectu i do 20 za Twój udział w obrażeniach.
 - **Moby** czasem zamiast atakować wyzywają na rymy i same nawijają pierwsze. Wygrana daje głowę i kilka razy większy drop, przegrana kończy się dalszym atakiem. Pokonanego creepera możesz założyć na głowę i rzucić prawym przyciskiem.
-- **Ustawki:** co jakiś czas między graczami wyrasta scena, strzałka na ekranie prowadzi na miejsce. Coś dostaje każdy, kto przyjdzie, a lepsza połowa wybiera crafting z drzewka.
-- **Kartka z rymami** (z ustawek i mobów): prawy klik w bitwie pokazuje 3 rymy i 2 asonanse.
-- **Skrzynka na hasło:** **R** na swojej skrzynce. Twój wynik staje się progiem, który inni muszą przebić, żeby ją otworzyć.
+- **Ustawki:** co jakiś czas między graczami wyrasta scena, strzałka na ekranie prowadzi na miejsce. Zaczyna się od razu, gdy są wszyscy, a jedna osoba wygrywa walkowerem. Sceny nie da się zniszczyć i nie ma na niej PvP. Coś dostaje każdy, kto przyjdzie, a lepsza połowa wybiera crafting z drzewka.
+- **Pisanka** (z ustawek i mobów): prawy klik w bitwie pokazuje gotowy wers i rymy. Cztery na jedną bitwę dają całą zwrotkę.
+- **Skrzynka na hasło:** przycisk nad otwartą skrzynką albo **R**. Progiem jest wynik Twojej czwórki i nie spada po nieudanych próbach. W oknie skrzynki go podbijesz albo dasz komuś dostęp. Blokada kosztuje 10 Respectu, wraca, gdy ktoś ją przebije. Zamkniętej skrzynki nie da się rozbić ani wysadzić.
 - **Bitwy o stawkę:** serce albo przedmiot z ręki, *Bitwy → Wyzwanie*. Druga strona musi się zgodzić. Serca liczą się najwyżej do 3 w górę i 3 w dół.
 - **Speedrun:** wspólny zegar z własnymi splitami, *Ustawienia → Speedrun*.
 
@@ -91,7 +91,7 @@ Nawijki słychać na żywo, a bit u każdego słuchacza rusza tak, żeby głos w
 
 ## Ustawienia
 
-*Moje* zmienia każdy u siebie: mikrofon, język menu, jasny lub ciemny wygląd, animacje, głośności, tryb nagrywania filmu (okno 16:9 albo pionowe i większe panele). *Serwer*, *Tryby* i *Testy* zmienia host, op albo gracz wskazany przez hosta jako admin moda. Tam są progi, cooldowny, czwórki, tempo, bity, język rapu i surowość oceny.
+*Moje* zmienia każdy u siebie: mikrofon, język menu, jasny lub ciemny wygląd, animacje, głośności, ukrywanie cudzych bitew, tryb nagrywania filmu (okno 16:9 albo pionowe). *Serwer*, *Tryby* i *Testy* zmienia host, op albo gracz wskazany przez hosta jako admin moda. Tam są progi, cooldowny, czwórki, tempo, bity, język rapu i surowość oceny.
 
 Bity powstają w kodzie moda, bez sampli. Domyślnie losuje się z dziesięciu, host może wybrać jeden albo własną pulę.
 

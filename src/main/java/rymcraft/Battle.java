@@ -34,6 +34,7 @@ class Battle {
     final Set<UUID> seen = new HashSet<>();   // kto ogląda z bliska
     final List<Turn> turns = new ArrayList<>();
     final Map<Integer, byte[]> clips = new HashMap<>(); // nagrania czwórek, czekają na koniec bitwy
+    final Map<UUID, Integer> sheets = new HashMap<>(); // ile Pisanek kto zużył
     Phase phase = Phase.OPEN;
     int timer, turn = -1, beat, bpm, rounds = 1, forced = -1; // forced: zwycięzca narzucony narzędziem testowym
     boolean thought;    // czas na wymyślanie minął już w trakcie czekania na rywali
@@ -72,6 +73,7 @@ class Outcome {
     boolean late;               // niezaliczona skrzynka: czeka na ewentualną zgodę graczy
     boolean paid;               // stawka albo nagroda wydana, wyniku nie da się już ruszyć
     Consumer<Outcome> end;
+    final Set<UUID> sheet = new HashSet<>(); // kto miał całą zwrotkę z Pisanek, tego podane słowo nie obowiązuje
     final Set<UUID> seen = new HashSet<>();
     final List<UUID> who = new ArrayList<>();
     final List<String> names = new ArrayList<>();

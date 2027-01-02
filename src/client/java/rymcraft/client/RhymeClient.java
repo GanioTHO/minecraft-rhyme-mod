@@ -93,7 +93,7 @@ public class RhymeClient implements ClientModInitializer {
             if (mc.player.tickCount % 10 == 0) Talk.update();
             if (profile != null && !welcomed && mc.gui.screen() == null) { welcomed = true; NoticeScreen.maybe(mc); }
         });
-        ScreenEvents.AFTER_INIT.register((mc, s, w, h) -> { if (s instanceof PauseScreen) ScreenEvents.afterExtract(s).register(AimHud::pause); });
+        ScreenEvents.AFTER_INIT.register((mc, s, w, h) -> { if (s instanceof PauseScreen) ScreenEvents.afterExtract(s).register(AimHud::pause); ChestScreen.attach(s); });
         RhymeMod.clientLocked = st -> {
             BlockTypes.Type t = BlockTypes.of(st);
             return t != null && connected() && !open(t.id());
@@ -104,10 +104,12 @@ public class RhymeClient implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("rymcraft", "battle"), BattleHud::draw);
     }
 
+    /** Dokąd sięga panel moda u góry ekranu, żeby pasek bossa zmieścił się pod nim. */
+    public static int panelBottom() { return Ui.shift; }
     static boolean open(String id) { Info i = types.get(id); return i != null && i.open; }
     static boolean connected() { return Minecraft.getInstance().getConnection() != null && ClientPlayNetworking.canSend(Msg.TYPE); }
     static void send(Msg m) { if (connected()) ClientPlayNetworking.send(m); }
-    static void hello() { send(Msg.of(ready ? "ready" : "notready", "ui", settings.ui, "share", settings.shareTakes)); }
+    static void hello() { send(Msg.of(ready ? "ready" : "notready", "ui", settings.ui, "share", settings.shareTakes, "others", settings.others)); }
     static String tr(String pl, String en) { return settings.ui.equals("en") ? en : pl; }
     static boolean me(String uuid) { var p = Minecraft.getInstance().player; return p != null && p.getUUID().toString().equals(uuid); }
 
@@ -186,6 +188,8 @@ public class RhymeClient implements ClientModInitializer {
             case "pair" -> { pair = o; compared = null; MenuScreen.refresh(); }
             case "compared" -> { compared = o; MenuScreen.refresh(); }
             case "meet", "run", "note" -> Hud.receive(o);
+            case "chest" -> ChestScreen.receive(o);
+            case "bossend" -> { Audio.stop(); viewed = null; lastAt = System.nanoTime(); BattleHud.show(o); }
             case "toast" -> net.minecraft.client.gui.components.toasts.SystemToast.addOrUpdate(Minecraft.getInstance().gui.toastManager(), LOCKED, Component.literal(o.get("title").getAsString()), Component.literal(o.get("text").getAsString()));
             case "clear" -> { Audio.stop(); BattleHud.clear(); }
             default -> BattleHud.show(o);
@@ -210,14 +214,15 @@ public class RhymeClient implements ClientModInitializer {
                 Talk.rap(false);
                 Minecraft.getInstance().execute(() -> send(Msg.of("recorded", "no", no, "turn", turn)));
             }
-            Takes.mine(no, turn, a);
+            float[] mine = a;
+            POOL.execute(() -> Takes.mine(no, turn, mine));
             error = "";
         } catch (Throwable e) {
             RhymeMod.LOG.error("Nagranie", e);
             error = String.valueOf(e.getMessage());
         }
         float[] take = a;
-        STT.execute(() -> recognize(o, take));
+        STT.execute(() -> recognize(o, Audio.speech(take)));
     }
 
     private static void recognize(JsonObject o, float[] a) {

@@ -58,7 +58,7 @@ final class Mobs {
     private void challenge(Mob m, ServerPlayer p) {
         Kind k = kind(m);
         next.put(p.getUUID(), g.now() + BREAK);
-        g.tellAll(k.type.pl() + " wyzywa na rymy: " + Game.name(p) + "!", k.type.en() + " challenges " + Game.name(p) + " to a rap battle!");
+        g.tellBattle(List.of(p.getUUID()), k.type.pl() + " wyzywa na rymy: " + Game.name(p) + "!", k.type.en() + " challenges " + Game.name(p) + " to a rap battle!");
         m.addTag(HOLD);
         m.setNoAi(true);
         m.setPersistenceRequired();

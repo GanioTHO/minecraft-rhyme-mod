@@ -38,6 +38,12 @@ public class Rules {
     public boolean voice = true;
     /** Z ilu bloków słychać i widać cudze bitwy oraz rozmowy. */
     public int range = 48;
+    /** Ile razy więcej Respectu za coś zrobionego jako pierwszy na serwerze: typ bloku, rodzaj moba, boss. 1 = bez bonusu. */
+    public int firstBonus = 2;
+    /** Ile pół serc zabiera atak bossa na arenie. 0 = boss tylko nawija. */
+    public int bossDamage = 4;
+    /** Ile Respectu kosztuje założenie hasła na skrzynkę. Wraca, gdy ktoś ją otworzy. */
+    public int chestCost = 10;
     public int bossNeed = 50, mobNeed = 50, mobChance = 3, meetupMinutes = 35, arriveMinutes = 5;
 
     public boolean gates() { return gates && !simple; }
@@ -78,6 +84,9 @@ public class Rules {
         strict = Math.clamp(strict, 0, 2);
         if (!"en".equals(lang)) lang = "pl";
         range = Math.clamp(range, 16, 256);
+        firstBonus = Math.clamp(firstBonus, 1, 5);
+        bossDamage = Math.clamp(bossDamage, 0, 20);
+        chestCost = Math.clamp(chestCost, 0, 100);
         bossNeed = Math.clamp(bossNeed, 10, 90);
         mobNeed = Math.clamp(mobNeed, 10, 90);
         mobChance = Math.clamp(mobChance, 0, 100);

@@ -30,8 +30,8 @@ public final class Items {
     }
 
     static ItemStack note(String lang) {
-        return lang.equals("en") ? make(net.minecraft.world.item.Items.PAPER, NOTE, ChatFormatting.GOLD, "Rhyme note", "Right-click in a battle: 3 rhymes and 2 near rhymes")
-            : make(net.minecraft.world.item.Items.PAPER, NOTE, ChatFormatting.GOLD, "Kartka z rymami", "Prawy klik w bitwie: 3 rymy i 2 asonanse");
+        return lang.equals("en") ? make(net.minecraft.world.item.Items.PAPER, NOTE, ChatFormatting.GOLD, "Cheat sheet", "Right-click in a battle: a ready line and rhymes for it. Four make a full verse")
+            : make(net.minecraft.world.item.Items.PAPER, NOTE, ChatFormatting.GOLD, "Pisanka", "Prawy klik w bitwie: gotowy wers i rymy do niego. Cztery to cała zwrotka");
     }
 
     static ItemStack creeper(String lang) {

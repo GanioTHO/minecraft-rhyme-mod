@@ -1,0 +1,49 @@
+# Gotowe zwrotki do Pisanki: temat|język|cztery wersy. Kilka linijek z tym samym tematem = losowy wariant. any = reszta.
+sand|pl|Piasek jest w butach i piasek jest w zębach/a ja gram swój bit na piaskowych bębnach/twój zamek się sypie, bo stoi na plaży/o takiej budowli nikt tu nie marzy
+coal|pl|Czarne mam ręce, bo węgiel tu biorę/ty masz je czyste i rymy masz chore/u mnie się pali, u ciebie się dymi/przegrywasz dzisiaj z rymami zimnymi
+iron|pl|Żelazo w ścianie, a kilof mam w dłoni/przed tym uderzeniem nic cię nie obroni/zrobię z niego miecz i zrobię z niego zbroję/a ty stój z boku i licz straty swoje
+iron|pl|Nerwy z żelaza i głos mam ze stali/wszyscy, co stali tu, już się poddali/przetapiam rudę i leję ją w sztaby/twój ostatni wers był niestety za słaby
+enderman|pl|Enderman, spójrz mi tu prosto w te oczy/zaraz mój wers cię do reszty zaskoczy/kradniesz mi bloki, bo nie masz swojego/znikasz, bo boisz się rymu mojego
+oak|en|I walk in the forest, my axe starts to swing/this oak hits the ground and I'm feeling like king/you're counting the rings while I'm stacking the wood/my verse is on fire, yours never was good
+dirt|en|Dirt on my boots and a shovel in hand/I'm digging a hole for the weak in this land/you sleep in your bed while I work through the night/my bars are all heavy, your bars are too light
+stone|en|Stone after stone and I'm building my throne/you came with a crew but you're leaving alone/my pickaxe is hitting right on the beat/you're standing there shaking and feeling defeat
+iron|en|Iron in walls and I'm taking it all/I'm building an armor, you're starting to fall/my sword is so sharp that it cuts through the track/you swing at my name but I'm hitting you back
+zombie|en|Zombie, you're rotten, your rhymes are the same/you're looking for brains but you've got none to claim/go back to your grave and go back to your bed/my verse is alive and your verses are dead
+ender_dragon|en|Dragon, you circle around in the sky/one verse from my mouth and you'll no longer fly/your crystals are broken, your fire is cold/the egg will be mine and your story is told
+elder_guardian|en|Guardian, one eye and you still cannot see/the king of the ocean is standing in me/your laser is weak and your temple will drown/I'm here for the gold and I'm taking the crown
+oak|pl|Siekiera naciera, ten dąb już się chwieje/twoja kariera umiera, cała sala się śmieje/ja biorę tę korę i zgarniam nadzieje/ty stoisz, się boisz i nie wiesz, co się dzieje
+birch|pl|Ta brzoza to poza, jest biała jak ściana/nawijam, rozbijam ją z samego rana/siekiera wybiera, kto pada na kolana/twoja mowa jałowa, od dawna przegrana
+spruce|pl|Mój świerk jest wysoki, mam szerokie kroki/przecinam te boki i zbieram widoki/ty liczysz obłoki i czekasz na wyroki/a ja robię skoki, mam flow jak potoki
+dirt|pl|Łopata wymiata, ta ziemia jest moja/to strata dla brata, bo słaba ta zbroja/ja kopię okopy, nie znam tu spokoju/ty siedzisz i bredzisz i boisz się boju
+stone|pl|Ten kamień na zamek, na schody do nieba/mój kilof to filar, nic więcej nie trzeba/ty stukasz i szukasz, brakuje ci chleba/ja skałę mam całą, tak kopać potrzeba
+coal|pl|Ten węgiel jest czarny, twój rym taki marny/mój płomień ogromny, twój koniec koszmarny/ja palę i walę, mam talent bezkarny/ty gasisz i tracisz, bo jesteś niezdarny
+gold|pl|Złoto za złotem wykopuję młotem/ty stoisz za płotem i kłócisz się z kotem/ja wracam z powrotem i śpię pod namiotem/a ty z tym kłopotem oblewasz się potem
+nether|pl|Ten Nether to eter, gorący jak plaża/tu lawa to zabawa, mnie nic nie przeraża/ty stoisz, się boisz, ten diabeł cię zraża/mój portal to morał, co ciągle się powtarza
+zombie|pl|Hej, zombie, jak w bombie rozpada się mowa/twoja ręka już pęka i noga niezdrowa/ty gnijesz i wyjesz, i wraca od nowa/mój wers cię pod ziemię na zawsze już schowa
+creeper|pl|Creeper jak sweter zielony się skrada/ty syczysz i ryczysz, a nic nie wypada/twój lont to jest front, co zaraz odpada/ja rymem jak dymem, i twoja zagłada
+warden|pl|Warden, ty marne masz tutaj słuchanie/ja krzyczę i liczę, kto dzisiaj zostanie/twoje serce w rozterce, już słabe pukanie/ty spadasz, odpadasz, to twoje rozstanie
+wither|pl|Trzy głowy gotowe, a rozum masz mały/twoje czaszki to fraszki, już dawno spadały/ja stoję, nie boję się, wersy jak skały/ty więdniesz i bledniesz, i lecisz w kawały
+ender_dragon|pl|Smoku, ty w mroku tu latasz bez celu/ja stroję się, stoję na twoim weselu/twój ogień to płomień jest jeden z tak wielu/ty spadasz, odpadasz, mój przyjacielu
+elder_guardian|pl|Strażniku, bez krzyku, już koniec tej wody/twoje oko głęboko, nie robi mi szkody/ja płynę i ginie, kto nie chce tu zgody/ty tracisz i płacisz, przegrywasz zawody
+chest|pl|Skrzynka jak szynka do podziału podana/twoje hasło już zgasło z samego rana/ja biorę w tę porę, i skrzynka wygrana/ty stoisz, się boisz, twoja warta przespana
+any|pl|Mikrofon mam w dłoni i nikt mnie nie goni/twój rym cię nie chroni i nic nie obroni/ja stoję na scenie i znam swoje cienie/mam wenę i cenię to całe płomienie
+birch|en|The birch is so white and I'm taking the bite/I chop it all night till it falls to the right/your verse is polite but you're losing the fight/my axe is so bright that it's stealing your light
+spruce|en|The spruce is on the loose and it's falling down fast/I cut it, I gut it, I'm having a blast/you're shaking, you're breaking, you're finishing last/I'm taking, I'm making the wood for the mast
+sand|en|Sand in my hand and I'm taking the land/you stand with no plan and you don't understand/my band in demand and it's louder than grand/I planned it, I scanned it, your castle is banned
+coal|en|Coal is my goal and I'm losing control/you fall in a hole like a sad little mole/I roll and I stole every ounce of your soul/the whole of the pole is a part of my role
+gold|en|Gold in my hold and I'm breaking the mold/I'm bold and I'm cold and my story is told/you fold, you're controlled and your verses are old/I strolled and I rolled till the tickets were sold
+redstone|en|Redstone, I own it, the power is mine/I'm shining, designing, my wires align/you're whining, declining, you stand in the line/I'm dining on diamonds and drinking the wine
+nether|en|Nether, forever the weather is hot/I'm clever, whatever you have, I have got/you never could sever the chain or the knot/I'm better than ever, I'm taking the shot
+end|en|The End is my friend and I'm here to defend/I bend and ascend every bar that I send/you pretend and depend on a flow that you lend/my trend will extend till the dragon's dead end
+skeleton|en|Skeleton, gelatin, shaking your bone/you're moaning and groaning and standing alone/I'm owning the zone and I'm taking the throne/your tone is unknown like a broken old phone
+creeper|en|Creeper, you sleeper, you're hissing again/I'm deeper, a keeper, I'm blessed with the pen/you're cheaper, I'm steeper, I count up to ten/I'm the reaper, a leaper, go back to the den
+enderman|en|Enderman, tender man, look in my eyes/you're stealing, concealing and telling me lies/you're kneeling, I'm feeling the size of the prize/I'm dealing, revealing, the enderman dies
+warden|en|Warden, I'm warning you, feel the sound/you're crawling, you're falling, you're down on the ground/I'm calling, you're stalling, I'm spinning around/recording, rewarding, the king is now crowned
+wither|en|Wither, come hither, three heads and no brain/I'm bringing the stinging, I'm bringing the pain/you're swinging, I'm singing, I'm driving the train/you're clinging, bells ringing, you're going insane
+chest|en|The chest is the best and I'm passing the test/I'm blessed, you're a guest and you're under arrest/I guessed it, I pressed it, I'm leaving impressed/you're stressed and depressed, now go home and rest
+any|en|I'm taking the stage and I'm breaking the cage/I'm making a wage while you're shaking with rage/I'm turning the page, I'm the king of my age/you're burning, I'm learning, I'm more than a sage
+diamond|pl|Diament na zamek wykopię bez drżenia/kamienie, płomienie, spełniam marzenia/twoja mowa jałowa, bez żadnego znaczenia/ja zbieram, otwieram i lecę z więzienia
+end|pl|To End, to legenda, świat tu się zamyka/ja gadam, nie spadam, gdy leci muzyka/ty spadasz, odpadasz, twój głos mi zanika/ja biorę w tę porę, i smok stąd umyka
+redstone|pl|Redstone mi świeci, aż iskra tu leci/prąd płynie i ginie, i boją się dzieci/twój kabel jak szabla zaplątał się w sieci/ja tworzę, otworzę, a ty będziesz trzeci
+skeleton|pl|Szkielet, niestety, odpadły ci kości/twoje strzały to banały, bez żadnej mądrości/ja stoję, nie boję się twojej tu złości/ty skaczesz i płaczesz, bo nie masz dziś gości
+diamond|en|Diamond, I'm climbing, I'm timing it right/I'm shining, designing, I'm mining all night/you're whining, declining, you're losing the fight/I'm rhyming, I'm diving, I'm bringing the light

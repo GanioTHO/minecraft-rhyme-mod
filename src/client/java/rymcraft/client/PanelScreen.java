@@ -55,7 +55,33 @@ abstract class PanelScreen extends Screen {
         super.extractRenderState(g);
         if (clip) g.disableScissor();
         g.pose().popMatrix();
+        drawTip(g);
     }
+
+    // ---- opis opcji po najechaniu ----
+
+    private final Map<AbstractWidget, String> tips = new IdentityHashMap<>();
+    protected String tip = "";
+    private String shown = "";
+    private long tipAt;
+
+    /** Opis następnego dodanego pola, widoczny po najechaniu na nie. */
+    protected void tip(String pl, String en) { tip = tr(pl, en); }
+    private <T extends AbstractWidget> T tipped(T b) { if (!tip.isEmpty()) tips.put(b, tip); tip = ""; return b; }
+
+    private void drawTip(GuiGraphicsExtractor g) {
+        AbstractWidget b = openList != null ? null : tips.keySet().stream().filter(AbstractWidget::isHovered).findFirst().orElse(null);
+        String s = b == null ? "" : tips.get(b);
+        if (!s.equals(shown)) { shown = s; tipAt = System.nanoTime(); }
+        if (b == null || System.nanoTime() - tipAt < 350_000_000L) return; // nie miga przy samym przejeżdżaniu myszką
+        List<String> l = wrap(font, s, 190);
+        int tw = l.stream().mapToInt(font::width).max().orElse(0) + 12, th = l.size() * 10 + 8, x = Math.clamp(b.getX(), 4, Math.max(4, width - tw - 4)), y = b.getY() + b.getHeight() + 4;
+        if (y + th > height - 4) y = b.getY() - th - 4;
+        g.nextStratum();
+        box(g, x, y, tw, th, 1, 2, CREAM);
+        for (int i = 0; i < l.size(); i++) text(g, font, l.get(i), x + 6, y + 5 + i * 10, INK);
+    }
+
     protected final List<AbstractWidget> head = new ArrayList<>();
 
     // ---- lista rozwijana ----
@@ -66,7 +92,7 @@ abstract class PanelScreen extends Screen {
     private final List<AbstractButton> options = new ArrayList<>();
 
     /** Wołane na początku i na końcu init(): lista ma się rysować na wierzchu. */
-    protected void begin() { addOptions = null; options.clear(); head.clear(); }
+    protected void begin() { addOptions = null; options.clear(); head.clear(); tips.clear(); tip = ""; }
     protected void finish() { if (addOptions != null) addOptions.run(); }
 
     /** Pole z listą. multi = zaznacza się kilka pozycji, a lista zostaje otwarta. */
@@ -128,7 +154,7 @@ abstract class PanelScreen extends Screen {
             @Override protected void extractContents(GuiGraphicsExtractor g) { draw.draw(g, active && (isHovered() || isFocused())); }
             @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
         };
-        return addRenderableWidget(b);
+        return addRenderableWidget(tipped(b));
     }
 
     protected AbstractButton button(int x, int y, int w, Supplier<String> label, Runnable click) {
@@ -140,10 +166,11 @@ abstract class PanelScreen extends Screen {
         });
     }
 
-    /** Rząd małych zakładek. */
-    protected void tabs(int x, int y, int tw, String[] names, int on, IntConsumer pick) {
+    /** Rząd małych zakładek z opisami. */
+    protected void tabs(int x, int y, int tw, String[] names, String[] about, int on, IntConsumer pick) {
         for (int i = 0; i < names.length; i++) {
             int k = i, tx = x + i * (tw + 2);
+            tip = about[i];
             custom(tx, y, tw, 14, names[i], () -> { if (k != on) { turn(k > on ? 1 : -1); openList = null; pick.accept(k); rebuildWidgets(); } }, (g, hot) -> {
                 field(g, tx, y, tw, 14, on == k, hot, true);
                 center(g, font, cut(font, names[k], tw - 4), tx + tw / 2, y + 3, on(on == k, true));
@@ -152,7 +179,7 @@ abstract class PanelScreen extends Screen {
     }
 
     protected AbstractSliderButton slider(int x, int y, int w, int color, int min, int max, int step, int val, IntFunction<String> label, IntConsumer set) {
-        return addRenderableWidget(new AbstractSliderButton(x, y, w, 16, Component.literal(label.apply(val)), Math.clamp((double) (val - min) / (max - min), 0, 1)) {
+        return addRenderableWidget(tipped(new AbstractSliderButton(x, y, w, 16, Component.literal(label.apply(val)), Math.clamp((double) (val - min) / (max - min), 0, 1)) {
             private int v() { return min + (int) Math.round(value * (max - min) / step) * step; }
             @Override protected void updateMessage() { setMessage(Component.literal(label.apply(v()))); }
             @Override protected void applyValue() { set.accept(v()); }
@@ -166,7 +193,7 @@ abstract class PanelScreen extends Screen {
                 center(g, font, cut(font, getMessage().getString(), w - 6), x + w / 2, y + 4, active ? TEXT : DIM);
                 handleCursor(g);
             }
-        });
+        }));
     }
 
     /** Pole do pisania. Treść trzyma ten, kto je dodał, więc odświeżenie okna jej nie kasuje. */

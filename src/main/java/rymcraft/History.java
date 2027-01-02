@@ -94,15 +94,12 @@ public final class History {
         });
     }
 
-    /** Nagranie czwórki jako zwykły WAV (µ-law 16 kHz), który otworzy każdy odtwarzacz. */
+    /** Nagranie czwórki; przychodzi już jako gotowy plik .opus. */
     void clip(int no, int turn, byte[] u) {
         Entry e = find(no);
         if (e == null) return;
-        ByteBuffer b = ByteBuffer.allocate(HEAD + u.length).order(ByteOrder.LITTLE_ENDIAN);
-        b.put("RIFF".getBytes()).putInt(HEAD - 8 + u.length).put("WAVEfmt ".getBytes()).putInt(18).putShort((short) 7).putShort((short) 1).putInt(16000).putInt(16000).putShort((short) 1).putShort((short) 8).putShort((short) 0)
-            .put("fact".getBytes()).putInt(4).putInt(u.length).put("data".getBytes()).putInt(u.length).put(u);
-        Path f = dir.resolve(e.dir).resolve(turn + ".wav");
-        run("Zapis nagrania", () -> { Files.createDirectories(f.getParent()); Files.write(f, b.array()); });
+        Path f = dir.resolve(e.dir).resolve(turn + ".opus");
+        run("Zapis nagrania", () -> { Files.createDirectories(f.getParent()); Files.write(f, u); });
     }
 
     // ---- podgląd ----
@@ -146,15 +143,15 @@ public final class History {
         Entry e = find(no);
         if (!may(p, e) || turn < 0 || turn > 99) return;
         run("Odczyt nagrania", () -> {
-            Path f = dir.resolve(e.dir).resolve(turn + ".wav");
-            byte[] b = Files.exists(f) ? Files.readAllBytes(f) : new byte[0];
-            JsonObject j = b.length <= HEAD ? null : read(e);
+            Path f = dir.resolve(e.dir).resolve(turn + ".opus"), old = dir.resolve(e.dir).resolve(turn + ".wav"); // .wav: nagrania do 0.5.0
+            byte[] w = !Files.exists(f) && Files.exists(old) ? Files.readAllBytes(old) : new byte[0], b = Files.exists(f) ? Files.readAllBytes(f) : w.length > HEAD ? Arrays.copyOfRange(w, HEAD, w.length) : w;
+            JsonObject j = b.length == 0 ? null : read(e);
             g.server.execute(() -> {
                 boolean no2 = j == null;
                 if (j != null) for (JsonElement r : j.getAsJsonArray("rows")) for (JsonElement t : r.getAsJsonObject().getAsJsonArray("takes"))
                     if (t.getAsJsonObject().get("turn").getAsInt() == turn && hidden(p, r.getAsJsonObject())) no2 = true;
                 if (no2) { g.tell(p, "Nie ma nagrania tej czwórki.", "There is no recording of this verse."); return; }
-                if (ServerPlayNetworking.canSend(p, Clip.TYPE)) ServerPlayNetworking.send(p, new Clip(no, turn, Arrays.copyOfRange(b, HEAD, b.length)));
+                if (ServerPlayNetworking.canSend(p, Clip.TYPE)) ServerPlayNetworking.send(p, new Clip(no, turn, b));
             });
         });
     }

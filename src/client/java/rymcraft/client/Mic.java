@@ -4,9 +4,9 @@ import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.sound.sampled.*;
 
-/** Jedno otwarcie mikrofonu dla nagrań, testu i głosu w grze. Podaje ramki po 20 ms: 320 próbek, 16 kHz mono. */
+/** Jedno otwarcie mikrofonu dla nagrań, testu i głosu w grze. Podaje ramki po 20 ms: 960 próbek, 48 kHz mono. */
 final class Mic {
-    static final int FRAME = Audio.RATE / 50;
+    static final int FRAME = Opus.FRAME;
     interface Tap { void frame(float[] f); }
 
     private static final List<Tap> taps = new CopyOnWriteArrayList<>();
@@ -48,7 +48,8 @@ final class Mic {
         try {
             AudioFormat f = l.getFormat();
             int ch = f.getChannels(), n = 0;
-            double step = f.getSampleRate() / Audio.RATE, left = step, sum = 0;
+            double step = f.getSampleRate() / Opus.RATE, at = 0;
+            float a = 0, b = 0, c = 0, d = 0; // ostatnie próbki, gdy mikrofon nie ma 48 kHz
             byte[] buf = new byte[(int) f.getSampleRate() / 50 * ch * 2];
             float[] out = new float[FRAME];
             l.start();
@@ -57,24 +58,23 @@ final class Mic {
                 if (got <= 0) break;
                 for (int i = 0; i + ch * 2 <= got; i += ch * 2) {
                     double s = 0;
-                    for (int c = 0; c < ch; c++) s += (short) (buf[i + c * 2] & 255 | buf[i + c * 2 + 1] << 8) / 32768.0 / ch;
-                    double w = 1; // uśrednianie okna o długości step, także niecałkowitej (44,1 kHz)
-                    while (w >= left) {
-                        out[n++] = (float) ((sum + s * left) / step);
-                        w -= left;
-                        left = step;
-                        sum = 0;
+                    for (int k = 0; k < ch; k++) s += (short) (buf[i + k * 2] & 255 | buf[i + k * 2 + 1] << 8) / 32768.0 / ch;
+                    a = b;
+                    b = c;
+                    c = d;
+                    d = (float) s;
+                    for (; at < 1; at += step) {
+                        out[n++] = step == 1 ? d : Resample.between(a, b, c, d, (float) at);
                         if (n == FRAME) { give(out); out = new float[FRAME]; n = 0; }
                     }
-                    sum += s * w;
-                    left -= w;
+                    at--;
                 }
             }
         } catch (RuntimeException e) { System.err.println("[rymcraft] mikrofon: " + e); }
         finally { failed = !taps.isEmpty(); Audio.level = 0; l.stop(); l.close(); }
     }
 
-    // ---- testy bez mikrofonu: pliki WAV 16 kHz mono ----
+    // ---- testy bez mikrofonu: pliki WAV mono 16 bit ----
 
     private static volatile float[] script;
     private static volatile int at;
@@ -86,7 +86,7 @@ final class Mic {
             byte[] b = in.readAllBytes();
             float[] r = new float[b.length / 2];
             for (int i = 0; i < r.length; i++) r[i] = (short) (b[i * 2] & 255 | b[i * 2 + 1] << 8) / 32768f;
-            return r;
+            return Resample.to(r, (int) in.getFormat().getSampleRate(), Opus.RATE);
         } catch (Exception e) { System.err.println("[rymcraft] fakeMic: " + e); return new float[FRAME]; }
     }
 

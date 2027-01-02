@@ -20,7 +20,8 @@ public final class Ranks {
     public static int next(int respect) { int l = level(respect); return l + 1 == LEVELS.length ? 0 : LEVELS[l + 1] - respect; }
 
     /** Ile Respectu daje wygrana gracza i: najwięcej za ludzi, mniej za moby, trochę raz za typ bloku. */
-    int gain(Outcome o, int i) {
+    int gain(Outcome o, int i) { return base(o, i) * (o.firstBy == i ? g.rules.firstBonus : 1); }
+    private int base(Outcome o, int i) {
         int total = o.total(i);
         if (total < WEAK) return 0;
         PlayerData me = g.players.get(o.who.get(i));

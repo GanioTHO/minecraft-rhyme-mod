@@ -38,9 +38,11 @@ public class MenuScreen extends PanelScreen {
         frame(384, 206);
         begin();
         String[] names = {tr("Bloki", "Blocks"), tr("Bitwy", "Battles"), tr("Drzewko", "Tree"), tr("Profil", "Profile"), tr("Ustawienia", "Settings")};
+        String[] about = {tr("Co masz, co jest zablokowane i jaki jest próg.", "What you have, what is locked and the targets."), tr("Wyniki, historia, porównania i wyzwania.", "Results, history, comparisons and challenges."), tr("Craftingi odblokowywane za Respect.", "Craftings unlocked with Respect."), tr("Twoje statystyki, tytuł i najlepsze wersy.", "Your stats, title and best lines."), tr("Mikrofon, dźwięk, wygląd i zasady serwera.", "Microphone, sound, look and server rules.")};
         int tw = 60, tx = x0 + w - 5 * (tw + 2) - 3;
         for (int i = 0; i < names.length; i++) {
             int k = i, x = tx + i * (tw + 2), y = top - 17;
+            tip = about[i];
             head.add(custom(x, y, tw, 14, names[i], () -> go(k), (g, hot) -> {
                 field(g, x, y, tw, 14, k == tab, hot, true);
                 center(g, font, names[k], x + tw / 2, y + 3, on(k == tab, true));
@@ -90,6 +92,7 @@ public class MenuScreen extends PanelScreen {
         Info i = types.get(pinned);
         if (i == null || !i.rematch()) return;
         String id = pinned;
+        tip("Jedna szansa na rewanż. Wygrasz: też masz blok. Przegrasz: podwójny cooldown, a rywal ma podwójny drop.", "One rematch. Win and you get the block too. Lose: double cooldown for you, double drop for them.");
         button(x0 + w - pad() - 110, bottom - 24, 110, () -> tr("Rewanż", "Rematch"), () -> { send(Msg.of("rematch", "id", id)); onClose(); });
     }
 
@@ -144,7 +147,7 @@ public class MenuScreen extends PanelScreen {
     private List<Verse> verses = List.of();
 
     private void battles() {
-        tabs(x0 + 8, top + 6, 62, new String[]{tr("Wynik", "Result"), tr("Historia", "History"), "A / B", tr("Wyzwanie", "Challenge")}, battleSub, i -> { battleSub = i; if (i == HISTORY) needHistory = true; if (i == RESULT) viewed = null; });
+        tabs(x0 + 8, top + 6, 62, new String[]{tr("Wynik", "Result"), tr("Historia", "History"), "A / B", tr("Wyzwanie", "Challenge")}, new String[]{tr("Ostatnia bitwa: teksty, punkty, odsłuch i głosy.", "The last battle: lyrics, points, playback and votes."), tr("Wszystkie bitwy na serwerze, odkąd na nim grasz.", "All battles on the server since you first joined."), tr("Posłuchaj dwóch zwrotek i powiedz, która lepsza. Pomaga dostroić ocenę.", "Listen to two verses and say which is better. It helps tune the scoring."), tr("Wyzwij kogoś na bitwę o serce albo przedmiot.", "Challenge someone to a battle for a heart or an item.")}, battleSub, i -> { battleSub = i; if (i == HISTORY) needHistory = true; if (i == RESULT) viewed = null; });
         switch (battleSub) {
             case HISTORY -> history();
             case COMPARE -> compare();
@@ -187,11 +190,14 @@ public class MenuScreen extends PanelScreen {
         int by = bottom - 21;
         if (ask) { // ktoś zaproponował zmianę wyniku, czeka na zgodę wszystkich
             String left = " (" + o.get("agree").getAsInt() + "/" + o.get("of").getAsInt() + ")";
+            tip("Ktoś zaproponował zmianę wyniku. Wejdzie, gdy zgodzą się wszyscy.", "Someone proposed changing the result. It applies once everyone agrees.");
             button(x0 + 8, by, lw, () -> (flag(o, "agreed") ? tr("Czeka na innych", "Waiting for others") : tr("Zgadzam się", "I agree")) + left, () -> send(Msg.of("agree"))).active = !flag(o, "agreed");
         } else if (edit) {
             boolean solo = n == 1, grant = win != row;
+            tip("Mod źle ocenił? Zaproponuj inny wynik. Inni gracze muszą się zgodzić.", "Did the mod get it wrong? Propose another result. The other players must agree.");
             button(x0 + 8, by, lw, () -> solo ? grant ? tr("Zalicz mimo to", "Pass anyway") : tr("Nie zaliczaj", "Fail it") : grant ? tr("Daj wygraną", "Give the win") : tr("Nikt nie wygrywa", "Nobody wins"), () -> send(Msg.of("verdict", "r", grant ? row : -1)));
         }
+        if (flag(o, "rematch")) tip("Jedna szansa na rewanż. Wygrasz: też masz blok. Przegrasz: podwójny cooldown, a rywal ma podwójny drop.", "One rematch. Win and you get the block too. Lose: double cooldown for you, double drop for them.");
         if (flag(o, "rematch")) button(x0 + 8, by - 18, lw, () -> tr("Rewanż", "Rematch"), () -> { send(Msg.of("rematch", "id", str(o, "type"))); onClose(); });
 
         JsonObject me = rows.get(row).getAsJsonObject();
@@ -226,12 +232,15 @@ public class MenuScreen extends PanelScreen {
             }
             if (!vs.isEmpty()) {
                 JsonObject beat = o;
+                tip("Puszcza tę czwórkę razem z bitem.", "Plays this verse together with the beat.");
                 button(rx, by, 88, () -> Takes.playing(no, turn) ? "Stop" : tr("Odsłuchaj", "Listen"), () -> { if (Takes.playing(no, turn)) Audio.stop(); else Takes.listen(no, turn, beat); });
             }
         }
         verses = vs;
+        tip("Otwiera folder z bitwami zapisanymi na twoim dysku.", "Opens the folder with battles saved on your disk.");
         button(rx + rw - 100, by, 100, () -> tr("Folder nagrań", "Recordings"), SettingsTab::folder);
         input(rx, by - H, rw - 58, tr("Co nie gra w tej ocenie?", "What's off about this score?"), opinion, 500, s -> opinion = s);
+        tip("Zapisuje twoją opinię przy tej bitwie. Posłuży do poprawiania oceny.", "Saves your feedback next to this battle. It is used to improve the scoring.");
         button(rx + rw - 55, by - H, 55, () -> tr("Wyślij", "Send"), () -> { if (opinion.isBlank()) return; send(Msg.of("feedback", "no", no, "text", opinion)); opinion = ""; rebuildWidgets(); });
     }
 
@@ -268,6 +277,7 @@ public class MenuScreen extends PanelScreen {
         List<String> names = new ArrayList<>(List.of(tr("wszyscy", "everyone"))), ids = new ArrayList<>(List.of(""));
         for (JsonElement e : h.getAsJsonArray("players")) { names.add(str(e.getAsJsonObject(), "name")); ids.add(str(e.getAsJsonObject(), "uuid")); }
         int page = h.get("page").getAsInt(), pages = h.get("pages").getAsInt(), y = top + 45;
+        tip("Pokazuje tylko bitwy wybranego gracza.", "Shows only battles of the chosen player.");
         select(x0 + 8, top + 25, 170, tr("Gracz: ", "Player: "), names, List.of(Math.max(0, ids.indexOf(filter))), false, i -> { filter = ids.get(i); send(Msg.of("history", "who", filter, "page", 0)); });
         button(x0 + w - 108, top + 25, 20, () -> "<", () -> { turn(-1); send(Msg.of("history", "who", filter, "page", page - 1)); }).active = page > 0;
         button(x0 + w - 28, top + 25, 20, () -> ">", () -> { turn(1); send(Msg.of("history", "who", filter, "page", page + 1)); }).active = page < pages - 1;
@@ -302,12 +312,14 @@ public class MenuScreen extends PanelScreen {
 
     private void compare() {
         int cw = (w - 26) / 2, by = bottom - 21;
+        tip("Dwie losowe zwrotki z historii, bez punktów.", "Two random verses from the history, without points.");
         button(x0 + w - 108, top + 5, 100, () -> pair == null ? tr("Losuj parę", "Draw a pair") : tr("Następna para", "Next pair"), () -> { Audio.stop(); turn(1); send(Msg.of("pair")); });
         JsonObject p = pair;
         if (p == null) return;
         for (int i = 0; i < 2; i++) {
             JsonObject o = p.getAsJsonObject(i == 0 ? "a" : "b");
             int x = x0 + 8 + i * (cw + 10), no = o.get("no").getAsInt(), turn = o.get("turn").getAsInt();
+            tip("Puszcza tę zwrotkę z bitem.", "Plays this verse with the beat.");
             button(x + cw - 84, top + 26, 80, () -> Takes.playing(no, turn) ? "Stop" : tr("Odsłuchaj", "Listen"), () -> { if (Takes.playing(no, turn)) Audio.stop(); else Takes.listen(no, turn, o); });
         }
         if (compared != null) return;
@@ -354,9 +366,13 @@ public class MenuScreen extends PanelScreen {
         if (rivals.isEmpty()) return;
         rival = Math.min(rival, rivals.size() - 1);
         int x = x0 + 40, cw = w - 80;
+        tip("Kogo wyzywasz. Musi się zgodzić.", "Who you challenge. They have to agree.");
         select(x, top + 78, cw, tr("Z kim: ", "Against: "), rivals, List.of(rival), false, i -> rival = i);
+        tip("Co tracisz, jeśli przegrasz.", "What you lose if they win.");
         select(x, top + 78 + H, cw, tr("Stawiam: ", "I put up: "), List.of(tr("serce", "a heart"), tr("to, co trzymam w ręce", "the item in my hand")), List.of(give), false, i -> give = i);
+        tip("Co dostajesz, jeśli wygrasz.", "What you get if you win.");
         select(x, top + 78 + 2 * H, cw, tr("Chcę: ", "I want: "), List.of(tr("serce", "a heart"), tr("to, co trzyma w ręce", "the item in their hand")), List.of(want), false, i -> want = i);
+        tip("Wysyła wyzwanie. Druga strona ma 30 sekund na odpowiedź.", "Sends the challenge. The other side has 30 seconds to answer.");
         button(x, top + 78 + 3 * H + 4, cw, () -> tr("Wyzwij na bitwę", "Challenge"), () -> { send(Msg.of("stake", "who", rivalIds.get(rival), "give", give == 1 ? "item" : "heart", "take", want == 1 ? "item" : "heart")); onClose(); });
     }
 

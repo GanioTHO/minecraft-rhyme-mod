@@ -44,6 +44,10 @@ public class PlayerData {
     long joined;
     /** Ile razy pokonany został dany gracz; każda kolejna wygrana z nim daje mniej Respectu. */
     Map<String, Integer> beaten = new TreeMap<>();
+    /** Ile razy gracz pokonał danego bossa; każdy kolejny raz daje mniej Respectu. */
+    Map<String, Integer> slain = new TreeMap<>();
+    /** Skąd gracz trafił na arenę bossa; puste poza walką. */
+    Arena.Home home;
     /** Odblokowane pola drzewka i darmowe wybory z ustawek. */
     Set<String> tree = new TreeSet<>();
     int picks;

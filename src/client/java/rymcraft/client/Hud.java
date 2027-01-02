@@ -8,7 +8,7 @@ import rymcraft.*;
 import static rymcraft.client.RhymeClient.*;
 import static rymcraft.client.Ui.*;
 
-/** To, co wisi na ekranie poza bitwą: ranking, zegar speedruna, droga na ustawkę, kartka z rymami i kto mówi. */
+/** To, co wisi na ekranie poza bitwą: ranking, zegar speedruna, droga na ustawkę, Pisanka i kto mówi. */
 final class Hud {
     private static JsonObject run, meet, note;
     private static long runAt, meetAt, noteAt;
@@ -26,27 +26,37 @@ final class Hud {
     }
     static void noteOff() { if (System.nanoTime() - noteAt > 5_000_000_000L) note = null; }
 
+    private static int gw, gh; // rozmiar ekranu po dopasowaniu do kadru w trybie nagrywania
+
     static void draw(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
+        shift = low; // panele rysują się po pasku bossa, więc bierze on wysokość z poprzedniej klatki
+        low = 0;
         if (mc.player == null || mc.gui.hud.isHidden() || BattleHud.full()) return;
         Font f = mc.font;
-        if (run != null && run.get("on").getAsBoolean() && !(BattleHud.results() && g.guiWidth() < 560)) clock(g, f); // w wąskim oknie karta wyniku zajmuje ten róg
+        float z = Film.zoom();
+        gw = (int) (g.guiWidth() / z);
+        gh = (int) (g.guiHeight() / z);
+        g.pose().pushMatrix();
+        g.pose().scale(z);
+        if (run != null && run.get("on").getAsBoolean() && !(BattleHud.results() && gw < 560)) clock(g, f); // w wąskim oknie karta wyniku zajmuje ten róg
         note(g, f);
         if (!BattleHud.busy()) meet(g, f, mc);
-        if (Film.on()) return;
         if (settings.board && !BattleHud.results()) board(g, f); // karty wyników sięgają aż tu
+        g.pose().popMatrix();
+        if (Film.on()) return;
         talk(g, f);
     }
 
     /** Ranking przy prawej krawędzi: pierwsza piątka i ty. */
     private static void board(GuiGraphicsExtractor g, Font f) {
-        List<Rank> l = ranks.stream().filter(r -> r.respect() > 0).toList();
+        List<Rank> l = ranks;
         if (l.isEmpty()) return;
         List<Rank> show = new ArrayList<>(l.subList(0, Math.min(5, l.size())));
         int me = -1;
         for (int i = 0; i < l.size(); i++) if (me(l.get(i).uuid())) me = i;
         if (me >= 5) show.add(l.get(me));
-        int w = 98, h = show.size() * 10 + 15, x = g.guiWidth() - w - 5, y = Math.max(30, g.guiHeight() / 2 - h / 2);
+        int w = 98, h = show.size() * 10 + 15, x = gw - w - 5, y = Math.max(30, gh / 2 - h / 2);
         box(g, x, y, w, h, 1, 2, BG);
         g.fill(x + 1, y + 1, x + w - 1, y + 11, ORANGE);
         text(g, f, "Respect", x + 5, y + 2, CREAM);
@@ -89,7 +99,7 @@ final class Hud {
         double x = meet.get("x").getAsInt() + 0.5 - mc.player.getX(), z = meet.get("z").getAsInt() + 0.5 - mc.player.getZ(), far = Math.hypot(x, z);
         double left = Math.max(0, meet.get("left").getAsInt() - (System.nanoTime() - meetAt) / 1e9 % 1), in = move((System.nanoTime() - meetAt) / 1e9, 0.35);
         boolean same = meet.get("same").getAsBoolean();
-        int pot = meet.get("pot").getAsInt(), w = 190, cx = g.guiWidth() / 2, y = 6 - (int) ((1 - in) * 50);
+        int pot = meet.get("pot").getAsInt(), w = 190, cx = gw / 2, y = 6 - (int) ((1 - in) * 50);
         panel(g, cx - w / 2, y, w, 30, ORANGE);
         // strzałka z prostokątów, obrócona w stronę ustawki
         double a = Math.atan2(-x, z) - Math.toRadians(mc.player.getYRot());
@@ -103,21 +113,28 @@ final class Hud {
         else g.fill(-4, -4, 5, 5, OLIVE);
         g.pose().popMatrix();
         text(g, f, tr("Ustawka: ", "Meetup: ") + (!same ? tr("w innym wymiarze", "in another dimension") : far <= 8 ? tr("jesteś na miejscu", "you are here") : Math.round(far) + " m"), cx - w / 2 + 29, y + 7, TEXT);
-        text(g, f, tr("na miejscu: ", "here: ") + meet.get("here").getAsInt() + (pot > 0 ? tr(", kartki w puli: ", ", notes in the pot: ") + pot : ""), cx - w / 2 + 29, y + 17, DIM);
+        text(g, f, tr("na miejscu: ", "here: ") + meet.get("here").getAsInt() + "/" + meet.get("of").getAsInt() + (pot > 0 ? tr(", Pisanki w puli: ", ", sheets in the pot: ") + pot : ""), cx - w / 2 + 29, y + 17, DIM);
         String t = time((int) Math.ceil(left));
         text(g, f, t, cx + w / 2 - 8 - f.width(t), y + 12, ACC);
     }
 
-    /** Kartka z rymami: trzyma się z lewej, aż skończy się bitwa. */
+    /** Pisanka: odkryte wersy gotowej zwrotki i rymy do następnego. Trzyma się z lewej, aż skończy się bitwa. */
     private static void note(GuiGraphicsExtractor g, Font f) {
         if (note == null) return;
         double t = (System.nanoTime() - noteAt) / 1e9;
-        if (t > 90) { note = null; return; }
-        int w = 112, x = 5 - (int) ((1 - move(t, 0.35)) * 130), y = g.guiHeight() / 2 - 40;
-        box(g, x, y, w, 72, 1, 2, 0xFFFFF3C9);
+        if (t > 300) { note = null; return; }
+        JsonArray lines = note.getAsJsonArray("lines");
+        List<String> verse = new ArrayList<>();
+        for (JsonElement e : lines) { boolean first = true; for (String s : wrap(f, e.getAsString(), 134)) { verse.add((first ? "" : "  ") + s); first = false; } }
+        int w = 150, tall = 18 + verse.size() * 10, h = tall + 70, x = 5 - (int) ((1 - move(t, 0.35)) * 170), y = Math.max(4, Math.min(gh / 2 - h / 2, gh - h - 20));
+        box(g, x, y, w, h, 1, 2, 0xFFFFF3C9);
+        text(g, f, tr("Pisanka ", "Cheat sheet ") + lines.size() + "/4", x + 5, y + 5, RUST);
+        for (int i = 0; i < verse.size(); i++) text(g, f, verse.get(i), x + 7, y + 17 + i * 10, INK);
+        g.fill(x + 5, y + tall - 1, x + w - 5, y + tall, 0xFFD9C48A);
+        y += tall - 2;
         text(g, f, cut(f, tr("Rymy do: ", "Rhymes for: ") + note.get("word").getAsString(), w - 8), x + 5, y + 5, RUST);
         int ly = y + 17;
-        for (JsonElement e : note.getAsJsonArray("rhymes")) { text(g, f, cut(f, e.getAsString(), w - 8), x + 9, ly, INK); ly += 10; }
+        for (JsonElement e : note.getAsJsonArray("rhymes")) { if (ly > y + 40) break; text(g, f, cut(f, e.getAsString(), w - 8), x + 9, ly, INK); ly += 10; }
         text(g, f, tr("prawie rymy:", "near rhymes:"), x + 5, ly + 1, 0xFF6B6257);
         List<String> n = new ArrayList<>();
         note.getAsJsonArray("near").forEach(e -> n.add(e.getAsString()));
@@ -126,7 +143,7 @@ final class Hud {
 
     private static void talk(GuiGraphicsExtractor g, Font f) {
         if (!rules.voice || settings.voice != Talk.ALWAYS) return;
-        int x = 5, y = g.guiHeight() - 14;
+        int x = 5, y = gh - 14;
         boolean live = System.nanoTime() - Talk.spoke < 300_000_000L;
         int c = Talk.muted && !settings.pushToTalk ? 0xFFFF6B5A : live ? 0xFF8CE06A : 0xFF9A9A9A;
         g.fill(x + 2, y, x + 6, y + 6, c); // mikrofon

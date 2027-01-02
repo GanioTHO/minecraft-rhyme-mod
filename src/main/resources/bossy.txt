@@ -1,0 +1,41 @@
+# Odzywki bossów: boss|język|nastrój|wers/wers. start = zaczyna walkę, weak = słaba zwrotka gracza, hit = gracz trafił.
+warden|pl|start|Nie mam oczu, lecz słyszę twój strach,/zaraz zostanie po tobie tu piach.
+warden|pl|weak|Szepczesz coś cicho i gubisz się w tle,/mówiłem ci, mały, skończysz na dnie.
+warden|pl|weak|Ten rym mnie połaskotał, to miał być cios?/Moje serce bije głośniej niż twój głos.
+warden|pl|hit|Auu, to zabolało, aż zadrżał mi sculk,/w uszach mi dzwoni jak dzwon ten twój huk.
+warden|pl|hit|Kto cię nauczył tak głośno tu grać?/Dobra, oberwałem, lecz umiem wciąż stać.
+warden|en|start|I don't have eyes but I smell all your fear,/nobody raps and walks out of here.
+warden|en|weak|You whisper so softly, you're lost in the mix,/my heartbeat is louder than all of your tricks.
+warden|en|weak|That tickled a little, was that meant to hurt?/I'll bury your verse and I'll stomp on the dirt.
+warden|en|hit|Ouch, that was heavy, my sculk starts to shake,/one more like that and my ribcage will break.
+warden|en|hit|Who taught you to shout like that, down in the deep?/You woke up the horror that wanted to sleep.
+wither|pl|start|Trzy głowy mam, każda zna inny rym,/zostanie po tobie popiół i dym.
+wither|pl|weak|Lewa się śmieje, a prawa już śpi,/środkowa się pyta, czy to byłeś ty.
+wither|pl|weak|Więdną mi uszy, a sześć ich tu mam,/po takiej zwrotce wyjdź lepiej stąd sam.
+wither|pl|hit|Dostałem w czaszkę i dzwoni mi w niej,/dwie głowy zostały, więc ciesz się, lecz mniej.
+wither|pl|hit|Gwiazdę mam w środku i nie dam jej, nie,/choć przyznam, że teraz zabolało mnie.
+wither|en|start|Three heads on my shoulders and each has a flow,/there's nothing but ashes wherever I go.
+wither|en|weak|The left one is laughing, the right one's asleep,/the middle one's asking, is that verse so cheap?
+wither|en|weak|Six ears I've got and they're withering now,/get off of my stage and go practice somehow.
+wither|en|hit|You cracked me a skull and it's ringing inside,/two more are still talking, so don't swell with pride.
+wither|en|hit|My star is still burning, you can't have it yet,/but that one was painful, I'll never forget.
+elder_guardian|pl|start|Jedno mam oko i widzę twój blef,/zaraz w tej wodzie ugaszę twój gniew.
+elder_guardian|pl|weak|Lejesz tu wodę, a ja w niej mieszkam,/od takich rymów nie pęknie tu kreska.
+elder_guardian|pl|weak|Złota nie dam za takie pluskanie,/płyń do przedszkola na rymowanie.
+elder_guardian|pl|hit|Kolce mi drżą i zamglił się wzrok,/trafiłeś mnie prosto, aż cofam się w bok.
+elder_guardian|pl|hit|Ten wers jak harpun przeszył mi skórę,/fala uniosła mnie prosto na górę.
+elder_guardian|en|start|One eye is enough to see through your bluff,/I'll drown all your verses, the water gets rough.
+elder_guardian|en|weak|You're watering down every line that you bring,/I live in the water, I don't feel a thing.
+elder_guardian|en|weak|No gold for a splash and no prize for the show,/swim back to the shallows, you're way too slow.
+elder_guardian|en|hit|My spikes are all shaking, my vision goes blurred,/I felt every rhyme and I felt every word.
+elder_guardian|en|hit|That line was a harpoon, it went through my side,/the temple is trembling, I've nowhere to hide.
+ender_dragon|pl|start|Jestem ostatnim, kto czeka na was,/skrzydłami zgaszę ten bit i twój czas.
+ender_dragon|pl|weak|Ziewam tu ogniem, tak nudny masz tekst,/wracaj do domu i popraw swój wers.
+ender_dragon|pl|weak|Mam tysiąc lat i słyszałem już rym,/a to, co mówisz, to para i dym.
+ender_dragon|pl|hit|Skrzydło opadło, to był mocny strzał,/dawno nikt tutaj tak ze mną nie grał.
+ender_dragon|pl|hit|Kryształ mi pęka od twoich słów,/jaja nie oddam, więc próbuj tu znów.
+ender_dragon|en|start|I am the last thing you'll see in this land,/I'll blow out your beat with one flap, as I planned.
+ender_dragon|en|weak|I'm yawning out fire, your text is a bore,/go back through the portal and practice some more.
+ender_dragon|en|weak|A thousand years old and I've heard every rhyme,/your verse is just smoke and a waste of my time.
+ender_dragon|en|hit|You clipped me a wing with a shot from the mic,/it's been a long time since I felt such a strike.
+ender_dragon|en|hit|A crystal just shattered, that verse was so clean,/the best little human this island has seen.

@@ -38,6 +38,7 @@ public final class Game {
     final Map<UUID, PlayerData> players = new HashMap<>();
     private final List<Line> lines = new ArrayList<>();
     private final Set<UUID> ready = new HashSet<>();         // gracze z gotowym rozpoznawaniem głosu
+    private final Set<UUID> calm = new HashSet<>();          // gracze, którzy nie chcą widzieć ani słyszeć cudzych bitew
     private final Map<UUID, String> ui = new HashMap<>();    // język napisów
     private final List<Later> later = new ArrayList<>();
     final List<Battle> battles = new ArrayList<>();
@@ -98,6 +99,9 @@ public final class Game {
     static String name(ServerPlayer p) { return p.getGameProfile().name(); }
     void tell(ServerPlayer p, String pl, String en) { p.sendSystemMessage(Component.literal("♪ " + tr(p, pl, en)).withStyle(ChatFormatting.GOLD)); }
     void tellAll(String pl, String en) { for (ServerPlayer p : online()) tell(p, pl, en); }
+    /** Wiadomość o bitwie: uczestnicy zawsze, reszta, jeśli nie ukryła cudzych bitew. */
+    void tellBattle(Collection<UUID> who, String pl, String en) { for (ServerPlayer p : online()) if (who.contains(p.getUUID()) || !calm.contains(p.getUUID())) tell(p, pl, en); }
+    static List<UUID> ids(Battle b) { return b.rappers.stream().map(ServerPlayer::getUUID).toList(); }
     void send(ServerPlayer p, Msg m) { if (ServerPlayNetworking.canSend(p, Msg.TYPE)) ServerPlayNetworking.send(p, m); }
     List<ServerPlayer> online() { return server.getPlayerList().getPlayers(); }
     ServerPlayer player(UUID u) { return server.getPlayerList().getPlayer(u); }
@@ -110,6 +114,7 @@ public final class Game {
         for (ServerPlayer p : online()) {
             UUID u = p.getUUID();
             if (b.has(p)) { r.add(p); continue; }
+            if (calm.contains(u)) { if (b.seen.remove(u)) send(p, Msg.of("clear")); continue; }
             if (battles.stream().anyMatch(x -> x != b && (x.has(p) || x.seen.contains(u) && !b.seen.contains(u)))) { b.seen.remove(u); continue; }
             boolean near = b.rappers.stream().anyMatch(x -> x.level() == p.level() && x.distanceTo(p) < rules.range);
             if (near || b.phase == Battle.Phase.OPEN && b.rivals.contains(u)) { b.seen.add(u); r.add(p); }
@@ -143,6 +148,7 @@ public final class Game {
 
     private void ui(ServerPlayer p, JsonObject o) {
         if (o.has("share")) data(p).noShare = !o.get("share").getAsBoolean();
+        if (o.has("others")) { if (o.get("others").getAsBoolean()) calm.remove(p.getUUID()); else calm.add(p.getUUID()); }
         if (o.has("ui")) ui.put(p.getUUID(), o.get("ui").getAsString().equals("en") ? "en" : "pl");
     }
 
@@ -165,7 +171,7 @@ public final class Game {
     }
 
     /** Kto pierwszy na serwerze zdobył ten typ. */
-    private String first(String id) { return players.values().stream().filter(d -> d.firsts.contains(id)).map(d -> d.name).findFirst().orElse(""); }
+    String first(String id) { return players.values().stream().filter(d -> d.firsts.contains(id)).map(d -> d.name).findFirst().orElse(""); }
 
     private static List<Map<String, Object>> best(java.util.stream.Stream<Line> l, int n) {
         return l.sorted(Comparator.comparingInt((Line x) -> -x.votes.size())).limit(n).map(x -> Map.<String, Object>of("text", x.text, "name", x.name, "votes", x.votes.size())).toList();
@@ -247,6 +253,7 @@ public final class Game {
             for (ServerPlayer o : online()) if (o != p && !data(o).peek(t.id()).contested && refuse(o, t) == null) b.rivals.add(o.getUUID());
         battles.add(b);
         for (ServerPlayer o : online()) {
+            if (o != p && calm.contains(o.getUUID())) continue;
             MutableComponent m = Component.literal("♪ " + tr(o, name(p) + " walczy o: " + t.pl() + " (próg solo " + threshold(p, t) + ") ",
                 name(p) + " raps for: " + t.en() + " (solo needs " + threshold(p, t) + ") ")).withStyle(ChatFormatting.GOLD);
             if (b.rivals.contains(o.getUUID())) m.append(key(tr(o, "[R] wejdź do bitwy", "[R] join the battle")));
@@ -270,7 +277,7 @@ public final class Game {
         for (Battle x : battles) { x.rivals.remove(p.getUUID()); x.seen.remove(p.getUUID()); }
         b.rappers.add(p);
         if (b.rivals.isEmpty()) b.timer = Math.min(b.timer, 10); // są wszyscy, więc zaczynamy bez czekania
-        tellAll(name(p) + " kontestuje! Najlepsza zwrotka bierze: " + b.type.pl(), name(p) + " contests! The best verse takes: " + b.type.en());
+        tellBattle(ids(b), name(p) + " kontestuje! Najlepsza zwrotka bierze: " + b.type.pl(), name(p) + " contests! The best verse takes: " + b.type.en());
         prepMsg(b);
     }
 
@@ -397,17 +404,19 @@ public final class Game {
         if (b.mode == Battle.Mode.MOB && !mobs.hold(b)) return;
         if (b.mode == Battle.Mode.BOSS && !bosses.tick(b)) return;
         if (b.phase == Battle.Phase.JUDGE && b.turns.stream().allMatch(t -> t.score.isDone())) { finish(b); return; }
-        if (b.phase == Battle.Phase.TALK) mobs.talk(b);
+        if (b.phase == Battle.Phase.TALK && b.mode == Battle.Mode.MOB) mobs.talk(b);
         if (b.timer > 0) return;
         switch (b.phase) {
             case OPEN -> begin(b);
             case VS -> {
                 if (b.mode == Battle.Mode.MOB) { mobs.speak(b); return; }
+                if (b.mode == Battle.Mode.BOSS) { bosses.speak(b); return; }
                 if (!b.duel() && b.thought) { next(b); return; }
                 think(b);
             }
-            case TALK -> think(b);
-            case THINK, GAP -> next(b);
+            case TALK -> { if (b.mode == Battle.Mode.BOSS && !bosses.opening(b)) next(b); else think(b); }
+            case THINK -> next(b);
+            case GAP -> { if (b.mode == Battle.Mode.BOSS) bosses.gap(b); else next(b); }
             case RAP -> pause(b);
             case JUDGE -> {
                 b.timer = TAKE_TIMEOUT;
@@ -425,7 +434,7 @@ public final class Game {
     /** Klient nie odpowiedział: czwórka liczy się jako cisza. */
     void silence(Battle b, Battle.Turn t) {
         if (t.take.isDone()) return;
-        tellAll(name(b.rappers.get(t.who)) + ": brak nagrania.", name(b.rappers.get(t.who)) + ": no recording received.");
+        tellBattle(ids(b), name(b.rappers.get(t.who)) + ": brak nagrania.", name(b.rappers.get(t.who)) + ": no recording received.");
         t.take.complete(new Judge.Take("", lang(), new double[0], b.bpm, BARS));
     }
 
@@ -477,6 +486,7 @@ public final class Game {
         for (Battle.Turn t : b.turns) { o.turns.add(t); o.takes.add(t.take.join()); o.scores.add(t.score.join()); }
         for (ServerPlayer p : b.rappers) { o.who.add(p.getUUID()); o.names.add(name(p)); }
         for (ServerPlayer p : audience(b)) o.seen.add(p.getUUID());
+        b.sheets.forEach((u, n) -> { if (n >= 4) o.sheet.add(u); });
         battles.remove(b);
         grade(o);
         if (b.forced >= 0) { o.result = b.forced; o.rows.forEach(r -> r.addProperty("word", true)); }
@@ -509,6 +519,41 @@ public final class Game {
         syncAll();
     }
 
+    /** Walka z bossem zapisana jak każda bitwa: wyniki, teksty i nagrania są w menu i w historii. Nagrody rozdaje Bosses. */
+    void bossOutcome(Battle b, boolean won, Map<UUID, Double> dealt) {
+        Outcome o = new Outcome();
+        o.no = b.no; o.beat = b.beat; o.bpm = b.bpm; o.seed = b.seed;
+        o.at = now();
+        o.type = b.type;
+        o.mode = b.mode;
+        o.foe = entity(b);
+        o.need = b.need;
+        o.paid = true;
+        List<Integer> seat = new ArrayList<>(); // gracze, którzy nie zdążyli nawinąć, nie mają czego pokazać
+        for (Battle.Turn t : b.turns) if (!seat.contains(t.who)) seat.add(t.who);
+        if (seat.isEmpty()) return;
+        for (int i : seat) { o.who.add(b.rappers.get(i).getUUID()); o.names.add(name(b.rappers.get(i))); }
+        for (Battle.Turn t : b.turns) {
+            Battle.Turn x = new Battle.Turn(seat.indexOf(t.who), t.round);
+            x.words = t.words;
+            x.onsets = t.onsets;
+            o.turns.add(x);
+            boolean done = t.take.isDone() && t.score.isDone(); // walka mogła się skończyć, zanim przyszła ostatnia ocena
+            o.takes.add(done ? t.take.join() : new Judge.Take("", lang(), new double[0], b.bpm, BARS));
+            o.scores.add(done ? t.score.join() : new Judge.Score(0, 0, 0, -1, -1, "", List.of(), new int[0][]));
+        }
+        for (ServerPlayer p : audience(b)) o.seen.add(p.getUUID());
+        grade(o);
+        o.result = won ? java.util.stream.IntStream.range(0, o.who.size()).boxed().max(Comparator.comparingDouble(i -> dealt.getOrDefault(o.who.get(i), 0.0))).orElse(-1) : -1; // przy kilku graczach wygrywa ten, kto zadał najwięcej
+        o.respect = new int[o.who.size()];
+        for (UUID u : o.who) o.before.add(players.get(u).peek(o.type.id()).copy());
+        outcomes.addFirst(o);
+        while (outcomes.size() > 30) outcomes.removeLast();
+        history.put(o);
+        b.clips.forEach((t, u) -> history.clip(o.no, t, u));
+        sendResult(o, true);
+    }
+
     /** Liczy wiersze wyniku i zwycięzcę z ocen wszystkich czwórek. */
     private void grade(Outcome o) {
         boolean duel = o.who.size() > 1;
@@ -535,7 +580,7 @@ public final class Game {
                 word |= Words.says(take.text(), take.lang(), o.type.words());
                 if (o.giveRhyme && total > 0) {
                     String h = Words.hint(take.lang(), o.seed + u.round * 7);
-                    if (!Words.saysWhole(take.text(), take.lang(), h)) { missed.add(h); total = Math.max(0, total - MISSED_RHYME); }
+                    if (!o.sheet.contains(o.who.get(i)) && !Words.saysWhole(take.text(), take.lang(), h)) { missed.add(h); total = Math.max(0, total - MISSED_RHYME); }
                 }
                 o.points[k] = total;
                 double[] v = {total, x.rhymes(), x.flow(), x.sense(), x.punch()};
@@ -580,6 +625,9 @@ public final class Game {
         boolean duel = o.who.size() > 1;
         if (o.respect != null) tally(o, -1);
         o.respect = new int[o.who.size()];
+        String key = o.mode == Battle.Mode.BLOCK ? o.type.id() : o.mode == Battle.Mode.MOB ? "mob:" + o.type.id() : "";
+        if (o.firstBy >= 0) { players.get(o.who.get(o.firstBy)).firsts.remove(key); o.firstBy = -1; } // wynik się zmienił
+        if (o.result >= 0 && !key.isEmpty() && first(key).isEmpty()) { players.get(o.who.get(o.result)).firsts.add(key); o.firstBy = o.result; }
         for (int i = 0; i < o.who.size(); i++) if (o.result == i && rules.ranks()) o.respect[i] = ranks.gain(o, i);
         o.counted = o.result;
         tally(o, 1);
@@ -601,8 +649,6 @@ public final class Game {
             } else if (won) s.unlock();
             else if (o.result >= 0) { s.lostAt = o.at; s.solo = false; s.lostTo = o.who.get(o.result).toString(); }
             if (won) s.paid = true;
-            if (d.firsts.contains(o.type.id()) && o.firstBy == i && !won) { d.firsts.remove(o.type.id()); o.firstBy = -1; }
-            if (won && first(o.type.id()).isEmpty()) { d.firsts.add(o.type.id()); o.firstBy = i; }
             if (won) { ServerPlayer p = player(o.who.get(i)); if (p != null) run.event("unlock:" + o.type.id(), name(p)); }
         }
     }
@@ -622,17 +668,18 @@ public final class Game {
 
     private void announce(Outcome o) {
         BlockTypes.Type t = o.type;
-        String w = o.result < 0 ? "" : o.names.get(o.result), me = o.names.getFirst(), r = o.result < 0 || o.respect[o.result] == 0 ? "" : " +" + o.respect[o.result] + " Respect.";
+        String w = o.result < 0 ? "" : o.names.get(o.result), me = o.names.getFirst(), r = o.result < 0 || o.respect[o.result] == 0 ? "" : " +" + o.respect[o.result] + " Respect" + (o.firstBy >= 0 && rules.firstBonus > 1 ? " (x" + rules.firstBonus + ")." : ".");
         boolean solo = o.who.size() == 1, word = o.rows.getFirst().get("word").getAsBoolean();
         if (o.mode == Battle.Mode.BLOCK && solo && o.result < 0) {
             int n = (int) Math.round(rules.threshold[t.tier()] * Math.pow(0.9, players.get(o.who.getFirst()).peek(t.id()).fails));
-            if (!word) tellAll(me + ": nie padło słowo " + t.pl() + ". Następny próg: " + n, me + " never said: " + t.en() + ". Next target: " + n);
-            else tellAll(me + ": próg " + o.need + " nieprzebity. Następny próg: " + n, me + " missed the target of " + o.need + ". Next target: " + n);
-        } else if (o.mode == Battle.Mode.BLOCK && o.result < 0) tellAll("Nikt nie wygrywa: " + t.pl() + " zostaje jak było.", "Nobody wins: " + t.en() + " stays as it was.");
-        else if (o.mode == Battle.Mode.BLOCK && o.rematch && o.result == 1) tellAll(w + " broni: " + t.pl() + "! Od teraz ma podwójny drop." + r, w + " defends " + t.en() + "! Double drop from now on." + r);
-        else if (o.mode == Battle.Mode.BLOCK) tellAll(w + " odblokowuje: " + t.pl() + "!" + (o.firstBy >= 0 ? " Pierwszy na serwerze!" : "") + r, w + " unlocks: " + t.en() + "!" + (o.firstBy >= 0 ? " First on the server!" : "") + r);
-        else if (solo) tellAll(me + (o.result < 0 ? " przegrywa: " : " wygrywa: ") + t.pl() + " (" + o.total(0) + (o.need > 1 ? "/" + o.need : "") + ")." + r, me + (o.result < 0 ? " loses: " : " wins: ") + t.en() + " (" + o.total(0) + (o.need > 1 ? "/" + o.need : "") + ")." + r);
-        else tellAll(t.pl() + ": " + (o.result < 0 ? "remis, nikt nie wygrywa." : "wygrywa " + w + "!" + r), t.en() + ": " + (o.result < 0 ? "a tie, nobody wins." : w + " wins!" + r));
+            if (!word) tellBattle(o.who, me + ": nie padło słowo " + t.pl() + ". Następny próg: " + n, me + " never said: " + t.en() + ". Next target: " + n);
+            else tellBattle(o.who, me + ": próg " + o.need + " nieprzebity. Następny próg: " + n, me + " missed the target of " + o.need + ". Next target: " + n);
+        } else if (o.mode == Battle.Mode.BLOCK && o.result < 0) tellBattle(o.who, "Nikt nie wygrywa: " + t.pl() + " zostaje jak było.", "Nobody wins: " + t.en() + " stays as it was.");
+        else if (o.mode == Battle.Mode.BLOCK && o.rematch && o.result == 1) tellBattle(o.who, w + " broni: " + t.pl() + "! Od teraz ma podwójny drop." + r, w + " defends " + t.en() + "! Double drop from now on." + r);
+        else if (o.mode == Battle.Mode.BLOCK) tellBattle(o.who, w + " odblokowuje: " + t.pl() + "!" + (o.firstBy >= 0 ? " Pierwszy na serwerze!" : "") + r, w + " unlocks: " + t.en() + "!" + (o.firstBy >= 0 ? " First on the server!" : "") + r);
+        else if (o.mode == Battle.Mode.MOB && o.firstBy >= 0) tellBattle(o.who, me + " pierwszy na serwerze przegaduje: " + t.pl() + "!" + r, me + " is the first on the server to out-rap: " + t.en() + "!" + r);
+        else if (solo) tellBattle(o.who, me + (o.result < 0 ? " przegrywa: " : " wygrywa: ") + t.pl() + " (" + o.total(0) + (o.need > 1 ? "/" + o.need : "") + ")." + r, me + (o.result < 0 ? " loses: " : " wins: ") + t.en() + " (" + o.total(0) + (o.need > 1 ? "/" + o.need : "") + ")." + r);
+        else tellBattle(o.who, t.pl() + ": " + (o.result < 0 ? "remis, nikt nie wygrywa." : "wygrywa " + w + "!" + r), t.en() + ": " + (o.result < 0 ? "a tie, nobody wins." : w + " wins!" + r));
     }
 
     /** Ostatnia bitwa, w której ten gracz brał udział albo ją oglądał. */
@@ -649,19 +696,24 @@ public final class Game {
         }
     }
 
-    /** Kartka z rymami: na ustawce jest stawką, a w bitwie podpowiada rymy do słowa, które trzeba nawinąć. */
+    /** Pisanka: na ustawce jest stawką, a w bitwie każda odkrywa kolejny wers gotowej zwrotki i rymy do niego. */
     void note(ServerPlayer p, ItemStack s) {
-        if (!rules.notes()) { tell(p, "Kartki z rymami są wyłączone.", "Rhyme notes are off."); return; }
+        if (!rules.notes()) { tell(p, "Pisanki są wyłączone.", "Cheat sheets are off."); return; }
         Battle b = of(p);
         if (b == null) {
-            if (!meetups.stake(p, s)) tell(p, "Użyj Kartki w trakcie bitwy albo postaw ją na ustawce.", "Use the note during a battle or put it up at a meetup.");
+            if (!meetups.stake(p, s)) tell(p, "Użyj Pisanki w trakcie bitwy albo postaw ją na ustawce.", "Use the cheat sheet during a battle or put it up at a meetup.");
             return;
         }
         int round = b.turn < 0 || b.turn >= b.turns.size() ? 0 : b.now().round;
         String w = !b.needWord && b.giveRhyme ? Words.hint(lang(), b.seed + round * 7) : b.type.name(lang());
+        int n = b.sheets.getOrDefault(p.getUUID(), 0);
+        if (n >= 4) { tell(p, "Masz już całą zwrotkę, więcej Pisanek w tej bitwie nie trzeba.", "You already have the full verse, no more sheets needed in this battle."); return; }
+        b.sheets.put(p.getUUID(), ++n);
+        String[] verse = Texts.sheet(b.type.id(), lang(), b.seed + b.index(p));
+        if (n % 2 == 1) w = verse[n - 1].substring(verse[n - 1].lastIndexOf(' ') + 1); // do tego wersu trzeba dorymować następny
         Rhymes.Tip t = Rhymes.suggest(lang(), w);
         s.shrink(1);
-        send(p, Msg.of("note", "word", w, "rhymes", t.rhymes(), "near", t.near()));
+        send(p, Msg.of("note", "word", w, "rhymes", t.rhymes(), "near", t.near(), "lines", List.of(verse).subList(0, n)));
     }
 
     /** Portal do zablokowanego wymiaru nie działa. Powrót do zwykłego świata działa zawsze. */
@@ -836,7 +888,7 @@ public final class Game {
         if (b == null) { after(1, () -> outcomes.stream().filter(o -> o.plan != null).toList().forEach(this::settled)); return; }
         if (b.mode == Battle.Mode.BOSS) return; // reszta ekipy walczy dalej
         cancel(b);
-        tellAll(name(p) + " wyszedł, bitwa przerwana.", name(p) + " left, battle cancelled.");
+        tellBattle(ids(b), name(p) + " wyszedł, bitwa przerwana.", name(p) + " left, battle cancelled.");
     }
 
     void stop() {
@@ -850,7 +902,9 @@ public final class Game {
     void joined(ServerPlayer p) {
         if (data(p).joined == 0) data(p).joined = System.currentTimeMillis();
         sync(p);
+        after(2, this::syncAll); // dopiero teraz gracz jest na liście, więc ranking i tytuły u wszystkich się zgadzają
         stakes.hearts(p);
+        if (of(p) == null && (data(p).home != null || Arena.in(p.level()))) after(1, () -> Arena.home(this, p)); // walka skończyła się bez niego
         run.send(p);
         meetups.send(p);
     }
@@ -876,6 +930,7 @@ public final class Game {
                 case "feedback" -> history.feedback(p, o.get("no").getAsInt(), o.get("text").getAsString());
                 case "pair" -> history.pair(p);
                 case "compare" -> history.compare(p, o.get("noA").getAsInt(), o.get("turnA").getAsInt(), o.get("noB").getAsInt(), o.get("turnB").getAsInt(), o.get("pick").getAsInt());
+                case "chest" -> chests.edit(p, o);
                 case "tree" -> tree.buy(p, o.get("id").getAsString());
                 case "stake" -> stakes.challenge(p, player(UUID.fromString(o.get("who").getAsString())), o.get("give").getAsString().equals("item"), o.get("take").getAsString().equals("item"));
                 case "run" -> run.command(p, o.get("op").getAsString(), o.get("name").getAsString());

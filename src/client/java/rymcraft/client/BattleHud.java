@@ -37,7 +37,6 @@ final class BattleHud {
         if (was != null && !was.get("t").getAsString().equals("vs") && !same(was, o)) { old = was; left = System.nanoTime(); }
         slide = was == null || !same(was, o);
         if (t.equals("result") || t.equals("bossend")) Hud.noteOff();
-        if (t.equals("boss")) boss = o;
         since = System.nanoTime();
         beat = t.equals("perform") || t.equals("mobrap") ? since : 0;
         stt = false;
@@ -47,7 +46,6 @@ final class BattleHud {
     /** Ten sam panel, tylko z nowymi danymi: nie wjeżdża drugi raz. */
     private static boolean same(JsonObject a, JsonObject b) { return a.get("t").equals(b.get("t")) && a.has("no") && a.get("no").equals(b.get("no")) && !a.get("t").getAsString().equals("boss"); }
     private static boolean slide;
-    private static JsonObject boss; // ostatni cios, żeby pasek życia bossa był widoczny także w trakcie nawijki
 
     /** Za ile sekund słychać początek bitu: u nawijającego po starcie mikrofonu, u słuchacza razem z pierwszym głosem. */
     static void beatAt(double in) { beat = System.nanoTime() + (long) (in * 1e9); }
@@ -294,8 +292,7 @@ final class BattleHud {
         if (!say.isEmpty()) say = tr("Nawiń słowo: ", "Say the word: ") + say;
         if (!hint.isEmpty()) say += (say.isEmpty() ? "" : "  •  ") + tr("wpleć: ", "use: ") + hint;
         boolean row = me && !done && !say.isEmpty();
-        boolean fight = boss != null && boss.get("no").equals(o.get("no"));
-        int h = (me && !done ? row ? 86 : 74 : 56) + (fight ? 12 : 0);
+        int h = me && !done ? row ? 86 : 74 : 56;
         panel(g, l, Y, w, h, c);
         g.fill(l + 2, Y + 2, l + w - 2, Y + 4 + (int) (pulse * 3), c); // pasek podskakuje w rytm bitu
         face(g, o.get("who").getAsString(), l + 9, Y + 10, 20, c);
@@ -305,7 +302,6 @@ final class BattleHud {
             if (System.nanoTime() / 500_000_000L % 2 == 0) g.fill(l + 35 + f.width(cut(f, str(o, "name"), 90)) + 6, Y + 11, l + 41 + f.width(cut(f, str(o, "name"), 90)) + 6, Y + 17, 0xFFE0201B);
             text(g, f, tr("NAGRYWAM", "REC"), l + 35 + f.width(cut(f, str(o, "name"), 90)) + 16, Y + 10, RED);
         }
-        if (fight) { bar(g, l + 9, Y + h - 9, w - 18, 4, boss.get("hp").getAsDouble(), 0xFFC0392B); }
         item(g, o.get("item").getAsString(), l + w - 26, Y + 12);
         if (done) {
             center(g, f, tr("Słucham, co tam poszło", "Listening back") + ".".repeat(1 + (int) (System.nanoTime() / 400_000_000L % 3)), cx, Y + 40, TEXT);
@@ -367,27 +363,29 @@ final class BattleHud {
 
     /** Po każdej czwórce w walce z bossem: ile zeszło mu życia. */
     private static void boss(GuiGraphicsExtractor g, Font f, JsonObject o, int cx, double t) {
-        int w = 236, x = cx - w / 2, d = o.get("delta").getAsInt();
-        double hp = o.get("hp").getAsDouble(), was = Math.clamp(hp - d / 100.0, 0, 1), now = was + (hp - was) * ease((t - 0.35) / 0.6);
-        panel(g, x, Y, w, 56, d < 0 ? OLIVE : ORANGE);
+        int w = 236, x = cx - w / 2;
+        double hp = o.get("hp").getAsDouble(), was = o.get("was").getAsDouble();
+        int d = (int) Math.round((hp - was) * 100); // o tyle naprawdę zmieniło się życie
+        boolean good = o.get("total").getAsInt() >= o.get("need").getAsInt();
+        double now = was + (hp - was) * ease((t - 0.35) / 0.6);
+        panel(g, x, Y, w, 56, good ? OLIVE : ORANGE);
         big(g, str(o, "item"), x + 8, Y + 9, 1.5f);
-        text(g, f, cut(f, str(o, "who") + ": " + o.get("total").getAsInt(), 130), x + 40, Y + 10, TEXT);
+        text(g, f, cut(f, str(o, "who") + ": " + o.get("total").getAsInt() + tr(" pkt", " pts") + (good ? tr(", trafia!", ", a hit!") : tr(", za słabo", ", too weak")), 130), x + 40, Y + 10, TEXT);
         text(g, f, cut(f, str(o, "line"), w - 92), x + 40, Y + 22, DIM);
-        String s = (d > 0 ? "+" : "") + d + "%";
-        big(g, f, s, x + w - 9 - f.width(s) * 2, Y + 11, 2, d < 0 ? GREEN : RED, false);
-        text(g, f, str(o, "name") + (hp <= 0 ? tr(" pada!", " is down!") : ""), x + 9, Y + 36, ACC);
+        String s = d == 0 && !good ? tr("pudło", "miss") : (d > 0 ? "+" : "") + d + "%";
+        big(g, f, s, x + w - 9 - f.width(s) * 2, Y + 11, 2, good ? GREEN : RED, false);
+        text(g, f, str(o, "name") + tr(": życie ", ": health ") + (int) Math.round(hp * 100) + "%" + (hp <= 0 ? tr(" pada!", " is down!") : ""), x + 9, Y + 36, ACC);
         bar(g, x + 9, Y + 47, w - 18, 4, now, 0xFFC0392B);
     }
 
     private static void bossend(GuiGraphicsExtractor g, Font f, JsonObject o, int cx, double t) {
         JsonArray rows = o.getAsJsonArray("rows");
         boolean won = o.get("won").getAsBoolean();
-        boss = null;
-        if (t > 4 + RhymeClient.settings.resultSeconds && t < 999) { leave(); return; }
-        int n = Math.min(8, rows.size()), w = 240, x = cx - w / 2, h = 36 + n * 16;
+        if (t > 8 + RhymeClient.settings.resultSeconds && t < 999) { leave(); return; }
+        int n = Math.min(8, rows.size()), w = 240, x = cx - w / 2, h = 50 + n * 16;
         panel(g, x, Y, w, h, won ? OLIVE : ORANGE);
         big(g, str(o, "item"), x + 8, Y + 8, 1.4f);
-        text(g, f, str(o, "name") + (won ? tr(" pokonany rymami!", " beaten with rhymes!") : tr(" wygrywa tym razem.", " wins this time.")), x + 36, Y + 14, won ? GREEN : RED);
+        text(g, f, str(o, "name") + (won ? tr(" pokonany rymami!", " beaten with rhymes!") : tr(" wygrywa, życie: ", " wins, health: ") + Math.round(o.get("hp").getAsDouble() * 100) + "%"), x + 36, Y + 14, won ? GREEN : RED);
         for (int i = 0; i < n; i++) {
             JsonObject r = rows.get(i).getAsJsonObject();
             double in = move(t - 0.3 - i * 0.12, 0.3);
@@ -399,6 +397,7 @@ final class BattleHud {
             String s = r.get("part").getAsInt() + "%" + (r.get("respect").getAsInt() > 0 ? "  +" + r.get("respect").getAsInt() : "");
             text(g, f, s, x + w - 8 - f.width(s), ry + 1, TEXT);
         }
+        center(g, f, tr("[K] zwrotki, oceny i nagrania z walki", "[K] verses, scores and recordings"), cx, Y + h - 13, DIM);
     }
 
     // ---- wyniki ----
